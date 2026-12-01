@@ -114,7 +114,8 @@ function CallbackContent() {
 
             setUser(user)
 
-            // Redirect based on role — use window.location.href so fresh token context loads across all components & SSE connections
+            // Use client-side navigation so in-memory access/refresh tokens (setTokens)
+            // are preserved across the transition (window.location.href wipes memoryTokens).
             let target = "/owner"
             if (isSuperAdmin) {
                 target = "/superadmin"
@@ -123,7 +124,7 @@ function CallbackContent() {
             } else if (user.role === "employee") {
                 target = (user.company_id || user.companyId) ? "/employee" : "/employee/onboarding"
             }
-            window.location.href = target
+            router.replace(target)
         })
     }, [router, searchParams, setUser])
 
