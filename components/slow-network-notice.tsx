@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { AlertTriangle, CheckCircle2, WifiOff } from "lucide-react"
+import { AlertTriangle, CheckCircle2, WifiOff, X } from "lucide-react"
 
 type NoticeState = "hidden" | "degraded" | "offline" | "service-unavailable" | "restored"
 type VisibleNoticeState = Exclude<NoticeState, "hidden">
@@ -37,8 +37,8 @@ const noticeContent: Record<VisibleNoticeState, {
       "Network quality is changing. Your current work remains safely on screen while we reconnect.",
     ],
     Icon: AlertTriangle,
-    classes: "border-amber-200/90 bg-amber-50/95 text-amber-950",
-    iconClasses: "bg-amber-100 text-amber-700",
+    classes: "border-amber-500/25 bg-white/95 text-slate-900 dark:bg-zinc-900/95 dark:text-zinc-100",
+    iconClasses: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
   },
   offline: {
     eyebrow: "Connection status: offline",
@@ -49,8 +49,8 @@ const noticeContent: Record<VisibleNoticeState, {
       "SmartERP can’t reach the network right now. Your visible work stays available until you reconnect.",
     ],
     Icon: WifiOff,
-    classes: "border-rose-200/90 bg-rose-50/95 text-rose-950",
-    iconClasses: "bg-rose-100 text-rose-700",
+    classes: "border-rose-500/25 bg-white/95 text-slate-900 dark:bg-zinc-900/95 dark:text-zinc-100",
+    iconClasses: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
   },
   "service-unavailable": {
     eyebrow: "Service update",
@@ -61,16 +61,16 @@ const noticeContent: Record<VisibleNoticeState, {
       "We’re checking the service connection. Your session remains active while we restore access.",
     ],
     Icon: AlertTriangle,
-    classes: "border-amber-200/90 bg-amber-50/95 text-amber-950",
-    iconClasses: "bg-amber-100 text-amber-700",
+    classes: "border-amber-500/25 bg-white/95 text-slate-900 dark:bg-zinc-900/95 dark:text-zinc-100",
+    iconClasses: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
   },
   restored: {
     eyebrow: "Connection restored",
     title: "You’re back online",
     messages: ["Your connection is active again. SmartERP is refreshing available data."],
     Icon: CheckCircle2,
-    classes: "border-emerald-200/90 bg-emerald-50/95 text-emerald-950",
-    iconClasses: "bg-emerald-100 text-emerald-700",
+    classes: "border-emerald-500/25 bg-white/95 text-slate-900 dark:bg-zinc-900/95 dark:text-zinc-100",
+    iconClasses: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   },
 }
 
@@ -79,31 +79,46 @@ export function SlowNetworkNotice() {
   const [messageIndex, setMessageIndex] = useState(0)
 
   useEffect(() => {
-    let restoredTimer: ReturnType<typeof setTimeout> | undefined
-    const clearRestoredTimer = () => {
-      if (restoredTimer) clearTimeout(restoredTimer)
-      restoredTimer = undefined
+    let autoHideTimer: ReturnType<typeof setTimeout> | undefined
+    const clearAutoHideTimer = () => {
+      if (autoHideTimer) clearTimeout(autoHideTimer)
+      autoHideTimer = undefined
+    }
+    const scheduleAutoHide = (ms: number) => {
+      clearAutoHideTimer()
+      autoHideTimer = setTimeout(() => setState("hidden"), ms)
     }
     const handleSlowRequest = (event: SlowNetworkEvent) => {
       if (event.state) {
-        clearRestoredTimer()
         setState(event.state)
+        if (event.state === "restored") {
+          scheduleAutoHide(2500)
+        } else if (event.state === "degraded" || event.state === "service-unavailable") {
+          scheduleAutoHide(4000)
+        } else {
+          clearAutoHideTimer()
+        }
         return
       }
-      if (event.isSlow) {
-        clearRestoredTimer()
-        setState(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "degraded")
-      } else {
+      // Only surface a connectivity notice when the browser itself reports offline;
+      // slow server responses on a healthy connection should not alarm the user.
+      if (event.isSlow && typeof navigator !== "undefined" && !navigator.onLine) {
+        clearAutoHideTimer()
+        setState("offline")
+      } else if (!event.isSlow) {
         setState((current) => current === "degraded" ? "hidden" : current)
       }
     }
     const handleOffline = () => {
-      clearRestoredTimer()
+      clearAutoHideTimer()
       setState("offline")
     }
     const handleOnline = () => {
-      setState("restored")
-      restoredTimer = setTimeout(() => setState("hidden"), 3500)
+      setState((current) => {
+        if (current === "hidden") return "hidden"
+        scheduleAutoHide(2500)
+        return "restored"
+      })
     }
 
     subscribers.push(handleSlowRequest)
@@ -112,7 +127,7 @@ export function SlowNetworkNotice() {
     if (!navigator.onLine) setState("offline")
 
     return () => {
-      clearRestoredTimer()
+      clearAutoHideTimer()
       const index = subscribers.indexOf(handleSlowRequest)
       if (index >= 0) subscribers.splice(index, 1)
       window.removeEventListener("offline", handleOffline)
@@ -137,31 +152,39 @@ export function SlowNetworkNotice() {
     <AnimatePresence>
       {content && (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 12 }}
+          exit={{ opacity: 0, y: -12 }}
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-[9999] w-[calc(100%_-_2.5rem)] max-w-md sm:bottom-6 sm:right-6"
+          className="fixed top-4 right-4 z-[9999] w-[calc(100%_-_2rem)] max-w-sm"
         >
-          <div className={`relative overflow-hidden rounded-2xl border p-4 shadow-xl backdrop-blur ${content.classes}`}>
-            <div className="flex items-start gap-3.5">
-              <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${content.iconClasses}`}>
-                <content.Icon className="h-5 w-5" aria-hidden="true" />
+          <div className={`relative overflow-hidden rounded-xl border px-3.5 py-3 shadow-lg backdrop-blur-md ${content.classes}`}>
+            <div className="flex items-start gap-3">
+              <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${content.iconClasses}`}>
+                <content.Icon className="h-4 w-4" aria-hidden="true" />
               </div>
-              <div className="min-w-0 pr-1">
-                <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] opacity-65">{content.eyebrow}</p>
-                <p className="text-sm font-bold tracking-tight">{content.title}</p>
+              <div className="min-w-0 flex-1 pr-5">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] opacity-60">{content.eyebrow}</p>
+                <p className="text-xs font-semibold tracking-tight">{content.title}</p>
                 <motion.p
                   key={`${state}-${messageIndex}`}
-                  initial={{ opacity: 0, y: 4 }}
+                  initial={{ opacity: 0, y: 2 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="mt-1.5 text-sm leading-relaxed opacity-80"
+                  className="mt-0.5 text-xs leading-snug opacity-75"
                 >
                   {message}
                 </motion.p>
               </div>
+              <button
+                type="button"
+                onClick={() => setState("hidden")}
+                aria-label="Dismiss notification"
+                className="rounded-md p-1 opacity-50 transition hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
         </motion.div>
