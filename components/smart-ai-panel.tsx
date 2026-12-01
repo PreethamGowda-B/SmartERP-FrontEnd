@@ -10,7 +10,7 @@ import {
   MessageSquarePlus, Bug, AlertTriangle, Lock, Zap,
   History, Plus, Trash2, Edit3, Search, Check, Brain, TrendingUp, Package,
   CalendarCheck, CreditCard, Users, FileSpreadsheet, BarChart3,
-  ShieldCheck, Clock, Mic, Cpu, Wrench, ShieldAlert, Square
+  ShieldCheck, Clock, Mic, Cpu, Wrench, ShieldAlert, Square, ImagePlus
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -423,10 +423,12 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
   const [renameValue, setRenameValue] = React.useState("")
   const [streamStatus, setStreamStatus] = React.useState<string | null>(null)
   const [creditsInfo, setCreditsInfo] = React.useState<{ creditsRemaining: number; monthlyAllocation: number; planTier: string } | null>(null)
+  const [attachedImage, setAttachedImage] = React.useState<{ dataUrl: string; name: string } | null>(null)
 
   // ── Refs
   const messagesEndRef = React.useRef<HTMLDivElement>(null)
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
+  const imageInputRef = React.useRef<HTMLInputElement>(null)
   const sendLockRef = React.useRef(false)
   const streamAbortRef = React.useRef<AbortController | null>(null)
   const userAbortedRef = React.useRef(false)
@@ -911,7 +913,9 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
           .map(m => ({ sender: m.sender === "user" ? "user" : "assistant", content: m.text })),
         autoMode: selectedModel === "auto",
         ...(includeDocuments && documentControlsEnabled ? { includeDocuments: true } : {}),
+        ...(attachedImage?.dataUrl ? { imageDataUrl: attachedImage.dataUrl } : {}),
       }
+      if (attachedImage) setAttachedImage(null)
 
       if (persistentAiEnabled && activeConvId) body.conversationId = activeConvId
 
@@ -1263,34 +1267,29 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
             aria-modal="false"
             aria-label="SmartERP AI assistant"
           >
-            {!isExpanded && !isMinimized && (
-              <div className="pointer-events-none absolute left-1/2 top-[-16px] z-20 hidden h-[112px] w-32 -translate-x-1/2 overflow-hidden sm:block">
-                <SmartAIRobot mood={isLoading ? "thinking" : robotMood} size="hero" />
-              </div>
-            )}
-            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-violet-200/70 bg-background shadow-[0_20px_64px_rgba(19,24,48,.22)] dark:border-violet-300/15 max-sm:rounded-none max-sm:border-0">
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] border border-slate-200/90 bg-white shadow-[0_20px_50px_rgba(15,23,42,.16)] max-sm:rounded-none max-sm:border-0">
             {/* ── Panel Header ───────────────────────────────────────────────── */}
             <div className={cn(
-              "relative flex min-h-[60px] items-center justify-between border-b border-border/70 px-3 py-2.5",
-              "before:absolute before:left-0 before:right-0 before:top-0 before:h-[3px] before:bg-gradient-to-r before:from-violet-500 before:via-indigo-500 before:to-sky-400",
-              "shrink-0 bg-background"
+              "relative flex min-h-[60px] items-center justify-between border-b border-slate-200/80 px-3.5 py-2.5",
+              "shrink-0 bg-white"
             )} style={{ paddingTop: "max(0.625rem, env(safe-area-inset-top))" }}>
               <div className="flex min-w-0 items-center gap-2.5">
-                <SmartAIRobot mood={isLoading ? "thinking" : robotMood} size="sm" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-xs">
+                  <Sparkles className="h-4 w-4" />
+                </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-extrabold text-foreground tracking-tight">SmartERP AI</h2>
+                    <h2 className="text-sm font-bold text-slate-900 tracking-tight">SmartERP AI</h2>
                   </div>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground">
+                  <p className="mt-0.5 flex items-center gap-1.5 text-[10px] font-medium text-slate-500">
                     <span className={cn("h-1.5 w-1.5 rounded-full", isLoading ? "animate-pulse bg-violet-500" : robotMood === "error" ? "bg-rose-500" : "bg-emerald-500")} />
                     {isLoading || robotMood === "thinking" ? (streamStatus || "Thinking…") : robotMood === "listening" ? "Listening…" : robotMood === "error" ? "Request failed · retry available" : "Online"}
                     {creditsInfo && (
-                      <span className="ml-1 rounded-full bg-violet-500/10 px-1.5 py-0.2 text-[9px] font-semibold text-violet-700 dark:text-violet-300">
+                      <span className="ml-1 rounded-full bg-violet-50 border border-violet-200/70 px-1.5 py-0.2 text-[9px] font-semibold text-violet-700">
                         {creditsInfo.creditsRemaining} credits
                       </span>
                     )}
                   </p>
-                  <p className="truncate text-[10px] text-muted-foreground">Your ERP assistant</p>
                 </div>
               </div>
 
@@ -1356,7 +1355,7 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
                             <span className="text-[10px] font-semibold text-muted-foreground">Company documents · keyword search</span>
                             <label className="cursor-pointer rounded-md border px-2 py-1 text-[10px] font-medium hover:bg-muted/60">
                               Upload TXT/MD
-                              <input className="sr-only" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" disabled={documentBusy} onChange={(event) => { const file = event.currentTarget.files?.[0]; void uploadAiDocument(file); event.currentTarget.value = "" }} />
+                              <input className="sr-only" type="file" accept=".pdf,.docx,.txt,.md,.markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" disabled={documentBusy} onChange={(event) => { const file = event.currentTarget.files?.[0]; void uploadAiDocument(file); event.currentTarget.value = "" }} />
                             </label>
                           </div>
                           <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
@@ -1732,8 +1731,56 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
                   </AnimatePresence>
 
                   {/* Input Area */}
-                  <div className="shrink-0 border-t border-border/60 bg-background px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2.5 sm:p-3">
-                    <div className="flex items-end gap-1.5 rounded-[18px] border border-border/70 bg-background px-1.5 py-1.5 shadow-sm transition-colors focus-within:border-violet-400/70 focus-within:ring-2 focus-within:ring-violet-500/10">
+                  <div className="shrink-0 border-t border-slate-200/80 bg-white px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2.5 sm:p-3">
+                    {attachedImage && (
+                      <div className="mb-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+                        <img src={attachedImage.dataUrl} alt={attachedImage.name} className="h-9 w-9 rounded-lg object-cover border border-slate-200" />
+                        <span className="flex-1 truncate text-xs font-medium text-slate-700">{attachedImage.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setAttachedImage(null)}
+                          aria-label="Remove attached image"
+                          className="rounded-md p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                    <input
+                      ref={imageInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.currentTarget.files?.[0]
+                        e.currentTarget.value = ""
+                        if (!file) return
+                        if (file.size > MAX_FILE_SIZE) {
+                          toast.error(FILE_SIZE_ERROR_MESSAGE)
+                          return
+                        }
+                        const reader = new FileReader()
+                        reader.onload = () => {
+                          if (typeof reader.result === "string") {
+                            setAttachedImage({ dataUrl: reader.result, name: file.name })
+                          }
+                        }
+                        reader.readAsDataURL(file)
+                      }}
+                    />
+                    <div className="flex items-end gap-1.5 rounded-[18px] border border-slate-200 bg-white px-1.5 py-1.5 shadow-2xs transition-colors focus-within:border-violet-400/70 focus-within:ring-2 focus-within:ring-violet-500/10">
+                      <Button
+                        type="button"
+                        onClick={() => imageInputRef.current?.click()}
+                        size="icon"
+                        variant="ghost"
+                        disabled={isLoading}
+                        title="Upload image (CNC alarm, invoice, photo)"
+                        aria-label="Upload image"
+                        className="h-9 w-9 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 hover:text-violet-600"
+                      >
+                        <ImagePlus className="h-4 w-4" />
+                      </Button>
                       <div className="relative min-w-0 flex-1">
                         <Textarea
                           ref={textareaRef}
@@ -1881,8 +1928,10 @@ function MessageBubble({
   if (msg.isTyping) {
     return (
       <div className="flex items-start gap-2" role="status" aria-label="SmartERP AI is thinking">
-        <SmartAIRobot mood="thinking" size="sm" />
-        <div className="rounded-2xl rounded-tl-sm border border-border/40 bg-muted/60 px-3 py-2.5">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-50 border border-violet-200/70 text-violet-600">
+          <Sparkles className="h-3.5 w-3.5" />
+        </div>
+        <div className="rounded-2xl rounded-tl-sm border border-slate-200/80 bg-slate-50 px-3 py-2.5">
           <div className="flex gap-1.5 items-center">
             <span className="h-1.5 w-1.5 rounded-full bg-violet-500 animate-bounce [animation-delay:0ms] motion-reduce:animate-none" />
             <span className="h-1.5 w-1.5 rounded-full bg-violet-500 animate-bounce [animation-delay:150ms] motion-reduce:animate-none" />
@@ -1903,12 +1952,14 @@ function MessageBubble({
     >
       {/* Avatar */}
       <div className={cn(
-        "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+        "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
         isUser
-          ? "bg-gradient-to-br from-blue-500 to-blue-700"
-          : "bg-transparent"
+          ? "bg-gradient-to-br from-blue-600 to-indigo-600 text-white"
+          : msg.isError
+            ? "bg-rose-50 border border-rose-200 text-rose-600"
+            : "bg-violet-50 border border-violet-200/70 text-violet-600"
       )}>
-        {isUser ? <User className="h-3.5 w-3.5 text-white" /> : <SmartAIRobot mood={msg.isError ? "error" : "idle"} size="sm" />}
+        {isUser ? <User className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
       </div>
 
       <div className={cn("flex-1 max-w-[85%]", isUser && "flex flex-col items-end")}>
@@ -1974,17 +2025,11 @@ function MessageBubble({
             />
           )}
 
-          {/* Confidence + Sources strip */}
-          {!isUser && (msg.confidenceScore !== undefined || (msg.sources && msg.sources.length > 0)) && (
-            <div className="mt-3 pt-2 border-t border-border/30 flex items-center gap-2 flex-wrap">
-              {msg.confidenceScore !== undefined && (
-                <span className="text-[9px] font-semibold text-muted-foreground flex items-center gap-1">
-                  <ShieldCheck className="h-2.5 w-2.5 text-emerald-500" />
-                  {Math.round((msg.confidenceScore || 0) * 100)}% confidence
-                </span>
-              )}
+          {/* Latency + Sources strip */}
+          {!isUser && (msg.latencyMs || (msg.sources && msg.sources.length > 0)) && (
+            <div className="mt-2.5 pt-2 border-t border-slate-200/70 flex items-center gap-2 flex-wrap">
               {msg.latencyMs && (
-                <span className="text-[9px] text-muted-foreground flex items-center gap-1">
+                <span className="text-[9px] text-slate-400 flex items-center gap-1">
                   <Clock className="h-2.5 w-2.5" />
                   {(msg.latencyMs / 1000).toFixed(1)}s
                 </span>
@@ -1992,7 +2037,7 @@ function MessageBubble({
               {msg.sources && msg.sources.length > 0 && (
                 <button
                   onClick={() => setShowSources(s => !s)}
-                  className="text-[9px] font-semibold text-violet-500 hover:text-violet-600 flex items-center gap-0.5"
+                  className="text-[9px] font-semibold text-violet-600 hover:text-violet-700 flex items-center gap-0.5"
                 >
                   {msg.sources.length} source{msg.sources.length > 1 ? "s" : ""}
                   {showSources ? <ChevronUp className="h-2.5 w-2.5" /> : <ChevronDown className="h-2.5 w-2.5" />}

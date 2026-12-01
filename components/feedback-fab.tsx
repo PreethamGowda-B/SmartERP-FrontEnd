@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { MessageSquarePlus, Send, Loader2, Bug, Lightbulb, MessageSquare } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,25 +25,15 @@ import {
 import { toast } from "sonner"
 import { apiClient } from "@/lib/apiClient"
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/contexts/auth-context"
 
 export function FeedbackFAB({ className }: { className?: string }) {
+  const { user, isLoading } = useAuth()
   const [open, setOpen] = useState(false)
   const [type, setType] = useState('general')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
-  const [token, setToken] = useState<string | null>(null)
-
-  useEffect(() => {
-    // Check sessionStorage first (web), then localStorage (Android bridge fallback)
-    const storedToken =
-      sessionStorage.getItem("_at") ||
-      sessionStorage.getItem("_admin_at") ||
-      localStorage.getItem("_at") ||
-      localStorage.getItem("_admin_at") ||
-      localStorage.getItem("accessToken")
-    setToken(storedToken)
-  }, [])
 
   const handleSubmit = async () => {
     if (!message.trim()) {
@@ -74,8 +64,8 @@ export function FeedbackFAB({ className }: { className?: string }) {
     }
   }
 
-  // Not logged in -> don't show FAB (or could show a minimal version)
-  if (!token) return null
+  // Not logged in -> don't show FAB
+  if (isLoading || !user) return null
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

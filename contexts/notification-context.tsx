@@ -61,6 +61,12 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const [isConnected, setIsConnected] = useState(false)
   const messagingHandlerRef = useRef<MessagingSSEHandler | null>(null)
   const seenNotificationIdsRef = useRef<Set<string>>(new Set())
+  const isMutedRef = useRef(isMuted)
+  const userRef = useRef(user)
+  const routerRef = useRef(router)
+  useEffect(() => { isMutedRef.current = isMuted }, [isMuted])
+  useEffect(() => { userRef.current = user }, [user])
+  useEffect(() => { routerRef.current = router }, [router])
   const notificationOwnerKey = user
     ? `${String(user.id)}:${String((user as any).companyId ?? (user as any).company_id ?? "")}`
     : null
@@ -123,7 +129,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }
   }, [user, isLoading, isCustomerRoute, notificationOwnerKey])
 
-  // Initialize FCM and request permission
+  const fetchNotificationsRef = useRef(fetchNotifications)
+  const setupFCMRef = useRef<() => Promise<void>>(async () => {})
+  useEffect(() => { fetchNotificationsRef.current = fetchNotifications }, [fetchNotifications])
   const setupFCM = useCallback(async () => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
 
@@ -174,6 +182,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       logger.error("❌ Error setting up FCM:", error);
     }
   }, []);
+  useEffect(() => { setupFCMRef.current = setupFCM }, [setupFCM])
 
   // Establish SSE connection for real-time notifications
   useEffect(() => {
@@ -188,7 +197,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         setIsConnected(false)
         return
       }
-      if (!user) {
+      if (!userRef.current) {
         if (sseConnectionRef.current) {
           sseConnectionRef.current.close()
           sseConnectionRef.current = null
@@ -204,8 +213,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         return
       }
 
-      fetchNotifications()
-      setupFCM()
+      fetchNotificationsRef.current()
+      setupFCMRef.current()
 
       const BACKEND_URL = getApiOrigin()
       const sseUrl = `${BACKEND_URL}/api/notifications/sse`
@@ -255,7 +264,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             if (isDuplicateDelivery) return
 
             // 2. Play Crisp Web Audio Chime Sound (if not muted)
-            if (!isMuted) {
+            if (!isMutedRef.current) {
               playEnterpriseChime()
             }
 
@@ -269,7 +278,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                 ? {
                     label: "View",
                     onClick: () => {
-                      const role = String(user?.role || "").toLowerCase()
+                      const role = String(userRef.current?.role || "").toLowerCase()
                       const destination = notification.type === "chat_message"
                         ? role === "employee"
                           ? `/employee/messages?tab=jobs&jobId=${encodeURIComponent(jobId)}`
@@ -281,7 +290,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                           : role === "customer"
                             ? actionData.url || `/customer/job/${encodeURIComponent(jobId)}`
                             : actionData.url || `/owner/jobs/${encodeURIComponent(jobId)}`
-                      router.push(destination)
+                      routerRef.current.push(destination)
                     },
                   }
                 : undefined,
@@ -296,7 +305,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         setIsConnected(false)
         eventSource.close()
         
-        if (user && !isCancelled) {
+        if (userRef.current && !isCancelled) {
           // If tab is in background or device is offline, do not spin in reconnect loop.
           // reconnectWhenActive will cleanly reconnect when the tab becomes active or internet returns.
           if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
@@ -325,7 +334,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }
     window.addEventListener("auth-token-refreshed", handleTokenRefreshed)
     const reconnectWhenActive = () => {
-      if (!navigator.onLine || document.visibilityState !== "visible" || isCancelled || !user) return
+      if (!navigator.onLine || document.visibilityState !== "visible" || isCancelled || !userRef.current) return
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current)
       if (activeEventSource?.readyState !== EventSource.OPEN) setReconnectTrigger(prev => prev + 1)
     }
@@ -333,8 +342,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     document.addEventListener("visibilitychange", reconnectWhenActive)
 
     const pollInterval = setInterval(() => {
-      if (user && typeof document !== 'undefined' && document.visibilityState === 'visible' && navigator.onLine) {
-        fetchNotifications()
+      if (userRef.current && typeof document !== 'undefined' && document.visibilityState === 'visible' && navigator.onLine) {
+        fetchNotificationsRef.current()
       }
     }, 60000)
 
@@ -355,7 +364,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       setIsConnected(false)
       logger.log("📡 SSE connection closed")
     }
-  }, [user, isLoading, isCustomerRoute, fetchNotifications, setupFCM, reconnectTrigger, isMuted, router])
+  }, [notificationOwnerKey, isLoading, isCustomerRoute, reconnectTrigger])
 
   const addNotification = (notificationData: Omit<Notification, "id" | "created_at" | "read">) => {
     const newNotification: Notification = {

@@ -15,9 +15,6 @@ import { LockedFeatureScreen } from "@/components/locked-feature-screen"
 import { useSubscription } from "@/contexts/subscription-context"
 import "leaflet/dist/leaflet.css"
 
-// Leaflet CSS — loaded once at module level
-const LEAFLET_CSS_ID = "leaflet-css"
-
 interface EmployeeLocation {
     id: string
     name: string
@@ -33,6 +30,15 @@ interface EmployeeLocation {
 
 const POLL_INTERVAL_MS = 5_000
 const API_URL = getApiOrigin()
+
+function escapeHtml(value: unknown): string {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+}
 
 function formatLastSeen(ts: string | null): string {
     if (!ts) return "Never"
@@ -64,19 +70,9 @@ export default function EmployeeTrackingPage() {
     const [statusFilter, setStatusFilter] = useState<"all" | "online" | "offline" | "no_gps">("all")
     const [mapReady, setMapReady] = useState(false)
 
-    // ─── Inject Leaflet CSS ─────────────────────────────────────────────────────
-    useEffect(() => {
-        if (document.getElementById(LEAFLET_CSS_ID)) return
-        const link = document.createElement("link")
-        link.id = LEAFLET_CSS_ID
-        link.rel = "stylesheet"
-        link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        document.head.appendChild(link)
-    }, [])
-
     // ─── Initialise Leaflet map ─────────────────────────────────────────────────
     useEffect(() => {
-        if (mapInitializedRef.current || !containerRef.current) return
+        if (!hasLocationTracking || mapInitializedRef.current || !containerRef.current) return
 
         import("leaflet").then((L) => {
             if (mapInitializedRef.current || !containerRef.current) return
@@ -119,17 +115,19 @@ export default function EmployeeTrackingPage() {
                 markers.clear()
             }
         }
-    }, [])
+    }, [hasLocationTracking])
 
     // ─── Marker helpers ─────────────────────────────────────────────────────────
     const buildPopupHtml = (emp: EmployeeLocation) => {
-        const lastSeen = formatLastSeen(emp.location_updated_at)
+        const safeName = escapeHtml(emp.name)
+        const safePosition = escapeHtml(emp.position || "Field Technician")
+        const lastSeen = escapeHtml(formatLastSeen(emp.location_updated_at))
         const onlineClr = emp.is_online ? "#22c55e" : "#9ca3af"
         const onlineTxt = emp.is_online ? "Online" : "Offline"
         return `
       <div style="min-width:160px;font-family:sans-serif;font-size:13px;">
-        <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${emp.name}</div>
-        <div style="color:#6b7280;margin-bottom:6px;">${emp.position}</div>
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${safeName}</div>
+        <div style="color:#6b7280;margin-bottom:6px;">${safePosition}</div>
         <div style="display:flex;align-items:center;gap:6px;">
           <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${onlineClr};"></span>
           <span style="font-weight:600;color:${onlineClr};">${onlineTxt}</span>
@@ -152,6 +150,7 @@ export default function EmployeeTrackingPage() {
             marker.setPopupContent(buildPopupHtml(emp))
         } else {
             // Create new named marker with custom coloured icon for online/offline
+            const safeInitial = escapeHtml((emp.name || "?").trim().charAt(0).toUpperCase() || "?")
             const iconHtml = `
         <div style="
           background:${emp.is_online ? "#3b82f6" : "#9ca3af"};
@@ -164,7 +163,7 @@ export default function EmployeeTrackingPage() {
           border:2px solid #fff;
         ">
           <span style="transform:rotate(45deg);font-size:13px;font-weight:700;">
-            ${emp.name.charAt(0).toUpperCase()}
+            ${safeInitial}
           </span>
         </div>`
 
@@ -212,12 +211,29 @@ export default function EmployeeTrackingPage() {
         }
     }, [mapReady, upsertMarker, removeStaleMarkers])
 
-    // Initial fetch + 5 s polling
+    // Initial fetch + visibility-aware 5 s polling (only when plan allows tracking)
     useEffect(() => {
+        if (!hasLocationTracking) {
+            setLoading(false)
+            return
+        }
         fetchLocations()
-        const timer = setInterval(fetchLocations, POLL_INTERVAL_MS)
-        return () => clearInterval(timer)
-    }, [fetchLocations])
+        const timer = setInterval(() => {
+            if (typeof document !== "undefined" && document.visibilityState === "hidden") return
+            if (typeof navigator !== "undefined" && !navigator.onLine) return
+            fetchLocations()
+        }, POLL_INTERVAL_MS)
+        const handleVisible = () => {
+            if (typeof document !== "undefined" && document.visibilityState === "visible") {
+                fetchLocations()
+            }
+        }
+        document.addEventListener("visibilitychange", handleVisible)
+        return () => {
+            clearInterval(timer)
+            document.removeEventListener("visibilitychange", handleVisible)
+        }
+    }, [hasLocationTracking, fetchLocations])
 
     // ─── Click employee in list → flyTo + open popup ────────────────────────────
     const handleEmployeeClick = (emp: EmployeeLocation) => {

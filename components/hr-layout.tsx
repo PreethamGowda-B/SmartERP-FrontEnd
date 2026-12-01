@@ -13,9 +13,10 @@ import { cn } from "@/lib/utils"
 
 interface HRLayoutProps {
   children: React.ReactNode
+  noPadding?: boolean
 }
 
-export function HRLayout({ children }: HRLayoutProps) {
+export function HRLayout({ children, noPadding = false }: HRLayoutProps) {
   const { user, isLoading } = useAuth()
   const router = useRouter()
 
@@ -46,8 +47,8 @@ export function HRLayout({ children }: HRLayoutProps) {
   return (
     <div className="min-h-screen bg-background">
       <HRSidebar />
-      <div className="lg:pl-64 pt-14 lg:pt-0">
-        <MainContent>{children}</MainContent>
+      <div className="lg:pl-64 pt-14 lg:pt-0 flex flex-col h-screen overflow-hidden">
+        <MainContent noPadding={noPadding}>{children}</MainContent>
       </div>
 
       <PageTransition />
@@ -55,12 +56,14 @@ export function HRLayout({ children }: HRLayoutProps) {
   )
 }
 
-function MainContent({ children }: { children: React.ReactNode }) {
+function MainContent({ children, noPadding = false }: { children: React.ReactNode; noPadding?: boolean }) {
   const { isActivelyLoading } = useLoading()
   return (
     <main
       className={cn(
-        "p-3 sm:p-4 lg:p-6 pb-24 sm:pb-28 transition-opacity duration-150 ease-out",
+        noPadding
+          ? "flex-1 min-h-0 flex flex-col overflow-hidden transition-opacity duration-150 ease-out"
+          : "flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 pb-24 sm:pb-28 transition-opacity duration-150 ease-out",
         isActivelyLoading ? "opacity-50" : "opacity-100"
       )}>
       {children}

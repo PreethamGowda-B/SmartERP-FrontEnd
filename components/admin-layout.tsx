@@ -1,9 +1,9 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, createContext, useContext, useCallback, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { ShieldCheck, ChevronLeft, ChevronRight, X } from "lucide-react"
+import { ShieldCheck, ChevronLeft, ChevronRight, X, Loader2 } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
 import { logger } from "@/lib/logger"
@@ -16,12 +16,42 @@ interface AdminLayoutProps {
   children: React.ReactNode
 }
 
+interface AdminNavigationContextValue {
+  isInsideAdminLayout: boolean
+  isNavigating: boolean
+  pendingHref: string | null
+  startNavigation: (href: string) => void
+}
+
+const AdminNavigationContext = createContext<AdminNavigationContextValue>({
+  isInsideAdminLayout: false,
+  isNavigating: false,
+  pendingHref: null,
+  startNavigation: () => {},
+})
+
+export function useAdminNavigation() {
+  return useContext(AdminNavigationContext)
+}
+
 let verifiedAdminUserId: string | null = null
 
 export function AdminLayout({ children }: AdminLayoutProps) {
+  const parentCtx = useContext(AdminNavigationContext)
+  if (parentCtx.isInsideAdminLayout) {
+    return <>{children}</>
+  }
+
+  return <AdminLayoutShell>{children}</AdminLayoutShell>
+}
+
+function AdminLayoutShell({ children }: AdminLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [isNavigating, setIsNavigating] = useState(false)
+  const [pendingHref, setPendingHref] = useState<string | null>(null)
+  const navTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pathname = usePathname()
   const router = useRouter()
   const { user, isLoading } = useAuth()
@@ -34,17 +64,39 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     typeof window !== "undefined" ? isSuperAdminPortalContext(window.location.hostname, pathname) : true
   )
 
+  const startNavigation = useCallback((href: string) => {
+    const normalizedCurrent = (pathname || "").replace(/\/$/, "") || "/"
+    const normalizedTarget = (href || "").replace(/\/$/, "") || "/"
+    if (normalizedCurrent === normalizedTarget) return
+    setPendingHref(normalizedTarget)
+    setIsNavigating(true)
+    if (navTimeoutRef.current) clearTimeout(navTimeoutRef.current)
+    navTimeoutRef.current = setTimeout(() => {
+      setIsNavigating(false)
+      setPendingHref(null)
+    }, 10000)
+  }, [pathname])
+
   useEffect(() => {
     setMounted(true)
+    return () => {
+      if (navTimeoutRef.current) clearTimeout(navTimeoutRef.current)
+    }
   }, [])
 
   useEffect(() => {
     setIsSuperAdminContext(isSuperAdminPortalContext(window.location.hostname, pathname))
   }, [pathname])
 
-  // Close mobile drawer on route change
+  // Close mobile drawer and clear tab-switching loading state on route change
   useEffect(() => {
     setIsMobileMenuOpen(false)
+    setIsNavigating(false)
+    setPendingHref(null)
+    if (navTimeoutRef.current) {
+      clearTimeout(navTimeoutRef.current)
+      navTimeoutRef.current = null
+    }
   }, [pathname])
 
   // The API is authoritative because it also supports the configured platform-admin email exception.
@@ -127,81 +179,99 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   }
 
   return (
-    <div className="flex h-screen bg-slate-50/60 text-slate-900 overflow-hidden font-sans">
-      {/* Desktop Sidebar */}
-      <div className="hidden lg:flex relative shrink-0">
-        <AdminSidebar
-          isOpen={isSidebarOpen}
-          setIsOpen={setIsSidebarOpen}
-        />
-        {/* Toggle Collapse Button */}
-        <button
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          title={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-          className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-white text-slate-500 hover:text-slate-900 flex items-center justify-center shadow-sm border border-slate-200 hover:bg-slate-50 hover:scale-105 transition-all z-40 focus:outline-none"
-        >
-          {isSidebarOpen ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        </button>
-      </div>
-
-      {/* Mobile Sidebar Overlay / Drawer */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex">
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
-            />
-            {/* Off-canvas Sheet */}
-            <motion.div
-              initial={{ x: -280 }}
-              animate={{ x: 0 }}
-              exit={{ x: -280 }}
-              transition={{ type: "spring", stiffness: 300, damping: 30 }}
-              className="relative z-50 h-full shadow-2xl flex"
-            >
-              <AdminSidebar
-                isOpen={true}
-                setIsOpen={() => {}}
-                isMobile={true}
-                closeMobile={() => setIsMobileMenuOpen(false)}
-              />
-              <button
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="absolute top-4 -right-10 w-8 h-8 rounded-full bg-white text-slate-700 flex items-center justify-center shadow-md focus:outline-none"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-50/60">
-        {/* Top Navigation */}
-        <AdminTopNav
-          onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
-          onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
-          isSidebarOpen={isSidebarOpen}
-        />
-
-        {/* Page Content Body */}
-        <main className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent">
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-            className="max-w-7xl mx-auto"
+    <AdminNavigationContext.Provider value={{ isInsideAdminLayout: true, isNavigating, pendingHref, startNavigation }}>
+      <div className="flex h-screen bg-slate-50/60 text-slate-900 overflow-hidden font-sans">
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:flex relative shrink-0">
+          <AdminSidebar
+            isOpen={isSidebarOpen}
+            setIsOpen={setIsSidebarOpen}
+          />
+          {/* Toggle Collapse Button */}
+          <button
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            title={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+            className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-white text-slate-500 hover:text-slate-900 flex items-center justify-center shadow-sm border border-slate-200 hover:bg-slate-50 hover:scale-105 transition-all z-40 focus:outline-none"
           >
-            {children}
-          </motion.div>
-        </main>
+            {isSidebarOpen ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+
+        {/* Mobile Sidebar Overlay / Drawer */}
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <div className="fixed inset-0 z-50 lg:hidden flex">
+              {/* Backdrop */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+              />
+              {/* Off-canvas Sheet */}
+              <motion.div
+                initial={{ x: -280 }}
+                animate={{ x: 0 }}
+                exit={{ x: -280 }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                className="relative z-50 h-full shadow-2xl flex"
+              >
+                <AdminSidebar
+                  isOpen={true}
+                  setIsOpen={() => {}}
+                  isMobile={true}
+                  closeMobile={() => setIsMobileMenuOpen(false)}
+                />
+                <button
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="absolute top-4 -right-10 w-8 h-8 rounded-full bg-white text-slate-700 flex items-center justify-center shadow-md focus:outline-none"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* Main Content Area */}
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-50/60 relative">
+          {/* Top Navigation */}
+          <AdminTopNav
+            onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+            onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+            isSidebarOpen={isSidebarOpen}
+          />
+
+          {/* Top Tab-Switching Progress Bar */}
+          {isNavigating && (
+            <div className="h-0.5 w-full bg-indigo-100 overflow-hidden relative z-30 shrink-0" role="progressbar" aria-label="Loading tab">
+              <div className="h-full w-1/2 bg-indigo-600 animate-[pulse_0.9s_ease-in-out_infinite] rounded-r-full" />
+            </div>
+          )}
+
+          {/* Page Content Body */}
+          <main className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent relative">
+            {isNavigating && (
+              <div className="absolute inset-0 z-20 bg-slate-50/75 backdrop-blur-[1px] flex items-center justify-center">
+                <div className="flex items-center gap-2.5 rounded-2xl bg-white border border-slate-200 px-4 py-2.5 shadow-md text-xs font-semibold text-slate-700">
+                  <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+                  <span>Loading section...</span>
+                </div>
+              </div>
+            )}
+            <motion.div
+              key={pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="max-w-7xl mx-auto"
+            >
+              {children}
+            </motion.div>
+          </main>
+        </div>
       </div>
-    </div>
+    </AdminNavigationContext.Provider>
   )
 }

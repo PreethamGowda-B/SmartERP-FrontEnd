@@ -205,9 +205,40 @@ export default function OwnerHRHub() {
           </div>
         </div>
 
+        {/* KPI Summary Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <Megaphone className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold tracking-tight text-slate-900">{announcements.length}</p>
+              <p className="text-xs font-medium text-slate-500">Active Announcements</p>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <Clock className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold tracking-tight text-slate-900">{leaves.filter(l => l.status === 'pending').length}</p>
+              <p className="text-xs font-medium text-slate-500">Pending Leave Requests</p>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold tracking-tight text-slate-900">{leaves.filter(l => l.status === 'approved').length}</p>
+              <p className="text-xs font-medium text-slate-500">Approved Leaves</p>
+            </div>
+          </div>
+        </div>
+
         {/* Content Tabs */}
         <Tabs defaultValue="announcements" className="space-y-6">
-          <TabsList className="bg-muted/50 p-1 rounded-xl">
+          <TabsList className="bg-slate-100/80 border border-slate-200/70 p-1 rounded-xl">
             <TabsTrigger value="announcements" className="rounded-lg gap-2">
               <Megaphone className="h-4 w-4" />
               Announcements
@@ -317,29 +348,29 @@ export default function OwnerHRHub() {
                          </h3>
                          <div className="grid gap-4">
                            {filtered.map((leave) => (
-                             <Card key={leave.id} className="overflow-hidden border-border/40 hover:shadow-md transition-shadow">
-                               <div className="flex flex-col md:flex-row md:items-center justify-between p-6 gap-6">
+                             <Card key={leave.id} className="overflow-hidden bg-white border border-slate-200/80 rounded-2xl shadow-xs hover:shadow-sm transition-shadow">
+                               <div className="flex flex-col md:flex-row md:items-center justify-between p-5 gap-5">
                                  <div className="flex items-center gap-4">
-                                   <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center text-primary shrink-0">
-                                     <User className="h-6 w-6" />
+                                   <div className="w-11 h-11 bg-primary/10 rounded-xl flex items-center justify-center text-primary shrink-0">
+                                     <User className="h-5 w-5" />
                                    </div>
                                    <div>
-                                     <h4 className="font-semibold text-lg">{leave.employee_name}</h4>
-                                     <p className="text-sm text-muted-foreground">{leave.employee_position}</p>
-                                     <div className="flex items-center gap-2 mt-1">
-                                       <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                                     <h4 className="font-semibold text-base text-slate-900">{leave.employee_name}</h4>
+                                     <p className="text-xs text-slate-500">{leave.employee_position}</p>
+                                     <div className="flex items-center gap-2 mt-1.5">
+                                       <Badge variant="outline" className="text-[10px] px-2 py-0.5 bg-slate-50 border-slate-200 text-slate-700">
                                          {leave.leave_type}
                                        </Badge>
-                                       <span className="text-xs text-muted-foreground border-l pl-2 border-border/50">
+                                       <span className="text-xs text-slate-500 border-l pl-2 border-slate-200">
                                          {format(new Date(leave.start_date), "MMM d")} - {format(new Date(leave.end_date), "MMM d, yyyy")}
                                        </span>
                                      </div>
                                    </div>
                                  </div>
 
-                                 <div className="flex-1 max-w-md px-4 border-l border-border/40 hidden md:block">
-                                    <p className="text-sm text-muted-foreground line-clamp-2 italic">
-                                      "{leave.reason}"
+                                 <div className="flex-1 max-w-md px-4 border-l border-slate-200/80 hidden md:block">
+                                    <p className="text-sm text-slate-600 line-clamp-2 italic">
+                                      &ldquo;{leave.reason}&rdquo;
                                     </p>
                                  </div>
 
@@ -348,21 +379,23 @@ export default function OwnerHRHub() {
                                      <>
                                        <Button 
                                          variant="outline" 
-                                         className="hover:bg-green-500/10 hover:text-green-500 hover:border-green-500/50"
+                                         size="sm"
+                                         className="h-9 px-3.5 rounded-xl bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors"
                                          onClick={() => handleUpdateLeaveStatus(leave.id, 'approved')}
                                        >
                                          Approve
                                        </Button>
                                        <Button 
-                                         variant="destructive" 
-                                         className="bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white border-red-500/20"
+                                         variant="outline" 
+                                         size="sm"
+                                         className="h-9 px-3.5 rounded-xl bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-600 hover:text-white transition-colors"
                                          onClick={() => handleUpdateLeaveStatus(leave.id, 'rejected')}
                                        >
                                          Reject
                                        </Button>
                                      </>
                                    ) : (
-                                     <Badge variant={leave.status === 'approved' ? 'default' : 'destructive'} className="uppercase">
+                                     <Badge variant="outline" className={`uppercase text-[10px] font-semibold px-2.5 py-1 ${leave.status === 'approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
                                        {leave.status}
                                      </Badge>
                                    )}

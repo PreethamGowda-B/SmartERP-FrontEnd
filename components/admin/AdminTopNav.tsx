@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import { apiClient } from "@/lib/apiClient"
+import { useAdminNavigation } from "@/components/admin-layout"
 
 interface AdminTopNavProps {
   onOpenMobileMenu: () => void
@@ -32,6 +33,7 @@ export function AdminTopNav({
   isSidebarOpen
 }: AdminTopNavProps) {
   const pathname = usePathname()
+  const { startNavigation } = useAdminNavigation()
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [latencyMs, setLatencyMs] = useState<number | null>(null)
   const [healthStatus, setHealthStatus] = useState<'checking' | 'healthy' | 'unavailable'>('checking')
@@ -108,7 +110,7 @@ export function AdminTopNav({
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold">
           <Link
             href={`/${baseSegment}`}
-            prefetch={false}
+            onClick={() => startNavigation(`/${baseSegment}`)}
             className="text-slate-400 hover:text-slate-700 transition-colors hidden sm:inline"
           >
             {currentMeta.category}

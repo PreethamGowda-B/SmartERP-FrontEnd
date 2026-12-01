@@ -111,7 +111,7 @@ export function JobProvider({ children }: { children: React.ReactNode }) {
 
       try {
         logger.log("[v0] Fetching jobs from backend...")
-        const serverJobs = await apiClient("/api/jobs", { method: "GET", skipCache: true } as RequestInit)
+        const serverJobs = await apiClient("/api/jobs", { method: "GET" } as RequestInit)
         logger.log("[v0] Successfully fetched jobs:", serverJobs)
         const rawJobs = extractJobsArray(serverJobs)
         if (mounted && activeScopeRef.current === scope && rawJobs) {

@@ -116,19 +116,19 @@ export default function HRHubPage() {
       <div className="space-y-8 max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">HR Hub</h1>
-            <p className="text-muted-foreground mt-1">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">HR Hub</h1>
+            <p className="text-sm text-slate-500 mt-1">
               Team communications and leave management center.
             </p>
           </div>
           <Dialog open={isAnnouncementModalOpen} onOpenChange={setIsAnnouncementModalOpen}>
             <DialogTrigger asChild>
-              <Button className="gap-2 shadow-lg">
+              <Button className="gap-2">
                 <Plus className="h-4 w-4" />
                 New Announcement
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[500px] bg-white">
               <DialogHeader>
                 <DialogTitle>Create Announcement</DialogTitle>
                 <DialogDescription>Broadcast an update to your team.</DialogDescription>
@@ -196,8 +196,39 @@ export default function HRHubPage() {
           </Dialog>
         </div>
 
+        {/* KPI Summary Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <Megaphone className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold tracking-tight text-slate-900">{announcements.length}</p>
+              <p className="text-xs font-medium text-slate-500">Active Announcements</p>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <Clock className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold tracking-tight text-slate-900">{leaves.filter(l => l.status === 'pending').length}</p>
+              <p className="text-xs font-medium text-slate-500">Pending Leave Requests</p>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold tracking-tight text-slate-900">{leaves.filter(l => l.status === 'approved').length}</p>
+              <p className="text-xs font-medium text-slate-500">Approved Leaves</p>
+            </div>
+          </div>
+        </div>
+
         <Tabs defaultValue="announcements" className="space-y-6">
-          <TabsList className="bg-muted/50 p-1">
+          <TabsList className="bg-slate-100/80 border border-slate-200/70 p-1 rounded-xl">
             <TabsTrigger value="announcements" className="gap-2">
               <Megaphone className="h-4 w-4" />
               Announcements

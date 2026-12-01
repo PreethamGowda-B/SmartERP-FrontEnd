@@ -1,6 +1,6 @@
 "use client"
 
-import { useReducer, useCallback, useRef } from 'react'
+import { useReducer, useCallback, useRef, useEffect } from 'react'
 import { apiClient } from '@/lib/apiClient'
 import { toast } from 'sonner'
 import type {
@@ -197,13 +197,39 @@ function reducer(state: MessagingState, action: Action): MessagingState {
   }
 }
 
+function mapServerMessage(m: any): Message {
+  const mediaUrl = m.attachment?.media_url || m.attachment?.file_url || m.media_url
+  const isImg = m.message_type === 'image' || m.attachment?.media_type === 'image' || m.attachment?.file_type?.startsWith('image/')
+  const isAud = m.message_type === 'audio' || m.attachment?.media_type === 'audio' || m.attachment?.file_type?.startsWith('audio/')
+  const attachment = m.attachment || (mediaUrl ? {
+    file_url: mediaUrl,
+    media_url: mediaUrl,
+    file_name: m.file_name || (isAud ? 'Voice Note' : isImg ? 'Photo' : 'Attachment'),
+    file_type: isImg ? 'image/jpeg' : isAud ? 'audio/webm' : 'application/octet-stream',
+    media_type: isImg ? 'image' : isAud ? 'audio' : 'document',
+    file_size: m.file_size || 0,
+  } : undefined)
+
+  return {
+    ...m,
+    id: String(m.id),
+    attachment,
+    message_type: isAud ? 'audio' : isImg ? 'image' : (m.message_type || 'text')
+  }
+}
+
 export function useMessaging(currentUserId: string) {
   const [state, dispatch] = useReducer(reducer, initialState)
   const pageRef = useRef(1)
+  const nextCursorRef = useRef<string | null>(null)
   const activeConvRef = useRef<string | null>(null)
+  const conversationsRef = useRef(state.conversations)
+  const messagesRef = useRef(state.messages)
   const typingTimerRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
   const lastTypingSentRef = useRef<number>(0)
   const isTypingRef = useRef(false)
+  useEffect(() => { conversationsRef.current = state.conversations }, [state.conversations])
+  useEffect(() => { messagesRef.current = state.messages }, [state.messages])
 
   // Keep activeConvRef in sync
   const setActive = useCallback((id: string) => {
@@ -244,30 +270,9 @@ export function useMessaging(currentUserId: string) {
       // Check if conversation ID is already known
       let targetConvId = knownConversationId
       if (!targetConvId) {
-        const existing = state.conversations.find(c => c.other_user_id === userId)
+        const existing = conversationsRef.current.find(c => c.other_user_id === userId)
         if (existing) {
           targetConvId = existing.conversation_id
-        }
-      }
-
-      const mapMessage = (m: any): Message => {
-        const mediaUrl = m.attachment?.media_url || m.attachment?.file_url || m.media_url
-        const isImg = m.message_type === 'image' || m.attachment?.media_type === 'image' || m.attachment?.file_type?.startsWith('image/')
-        const isAud = m.message_type === 'audio' || m.attachment?.media_type === 'audio' || m.attachment?.file_type?.startsWith('audio/')
-        const attachment = m.attachment || (mediaUrl ? {
-          file_url: mediaUrl,
-          media_url: mediaUrl,
-          file_name: m.file_name || (isAud ? 'Voice Note' : isImg ? 'Photo' : 'Attachment'),
-          file_type: isImg ? 'image/jpeg' : isAud ? 'audio/webm' : 'application/octet-stream',
-          media_type: isImg ? 'image' : isAud ? 'audio' : 'document',
-          file_size: m.file_size || 0,
-        } : undefined)
-
-        return {
-          ...m,
-          id: String(m.id),
-          attachment,
-          message_type: isAud ? 'audio' : isImg ? 'image' : (m.message_type || 'text')
         }
       }
 
@@ -277,9 +282,11 @@ export function useMessaging(currentUserId: string) {
         dispatch({ type: 'MARK_CONVERSATION_READ', payload: targetConvId })
         dispatch({ type: 'SET_LOADING_MESSAGES', payload: true })
         pageRef.current = 1
+        nextCursorRef.current = null
 
         const data = await apiClient(`/api/messages/conversation/${targetConvId}?page=1`)
-        const msgs: Message[] = (data.messages ?? []).reverse().map(mapMessage)
+        const msgs: Message[] = (data.messages ?? []).reverse().map(mapServerMessage)
+        nextCursorRef.current = data.next_cursor ?? null
         dispatch({ type: 'SET_MESSAGES', payload: { messages: msgs, hasMore: data.has_more ?? false } })
         apiClient(`/api/messages/conversation/${targetConvId}/read`, { method: 'PATCH' }).catch(() => {})
       } else {
@@ -292,8 +299,10 @@ export function useMessaging(currentUserId: string) {
         setActive(conversation_id)
         dispatch({ type: 'MARK_CONVERSATION_READ', payload: conversation_id })
         pageRef.current = 1
+        nextCursorRef.current = null
         const data = await apiClient(`/api/messages/conversation/${conversation_id}?page=1`)
-        const msgs: Message[] = (data.messages ?? []).reverse().map(mapMessage)
+        const msgs: Message[] = (data.messages ?? []).reverse().map(mapServerMessage)
+        nextCursorRef.current = data.next_cursor ?? null
         dispatch({ type: 'SET_MESSAGES', payload: { messages: msgs, hasMore: data.has_more ?? false } })
         apiClient(`/api/messages/conversation/${conversation_id}/read`, { method: 'PATCH' }).catch(() => {})
       }
@@ -301,7 +310,7 @@ export function useMessaging(currentUserId: string) {
       dispatch({ type: 'SET_LOADING_MESSAGES', payload: false })
       toast.error(err?.message || 'Failed to open conversation')
     }
-  }, [setActive, state.conversations])
+  }, [setActive])
 
   // Send a message (optionally with an attachment) — supports rapid back-to-back optimistic sends
   const sendMessage = useCallback(async (content: string, attachment?: MessageAttachment) => {
@@ -413,24 +422,29 @@ export function useMessaging(currentUserId: string) {
     }
   }, [])
 
-  // Load more (older) messages
+  // Load more (older) messages using cursor pagination when available
   const loadMoreMessages = useCallback(async () => {
     const conversationId = activeConvRef.current
     if (!conversationId || !state.hasMore || state.loadingMessages) return
     dispatch({ type: 'SET_LOADING_MESSAGES', payload: true })
     pageRef.current += 1
     try {
-      const data = await apiClient(`/api/messages/conversation/${conversationId}?page=${pageRef.current}`)
-      const olderMsgs: Message[] = (data.messages ?? []).reverse()
+      const oldestCreatedAt = nextCursorRef.current || messagesRef.current[0]?.created_at
+      const query = oldestCreatedAt
+        ? `?before=${encodeURIComponent(oldestCreatedAt)}`
+        : `?page=${pageRef.current}`
+      const data = await apiClient(`/api/messages/conversation/${conversationId}${query}`)
+      const olderMsgs: Message[] = (data.messages ?? []).reverse().map(mapServerMessage)
+      nextCursorRef.current = data.next_cursor ?? nextCursorRef.current
       dispatch({ type: 'SET_MESSAGES', payload: {
-        messages: [...olderMsgs, ...state.messages],
+        messages: [...olderMsgs, ...messagesRef.current],
         hasMore: data.has_more ?? false
       }})
     } catch {
       pageRef.current -= 1
       dispatch({ type: 'SET_LOADING_MESSAGES', payload: false })
     }
-  }, [state.hasMore, state.loadingMessages, state.messages])
+  }, [state.hasMore, state.loadingMessages])
 
   const markAsRead = useCallback(async (conversationId: string) => {
     dispatch({ type: 'MARK_CONVERSATION_READ', payload: conversationId })

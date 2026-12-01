@@ -22,7 +22,8 @@ import {
   Zap,
   Radio,
   ExternalLink,
-  ChevronDown
+  ChevronDown,
+  Loader2
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -31,6 +32,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { cn, isRouteActive } from "@/lib/utils"
 import { apiClient } from "@/lib/apiClient"
+import { useAdminNavigation } from "@/components/admin-layout"
 
 interface NavItem {
   name: string
@@ -60,6 +62,7 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const pathname = usePathname()
   const { user, signOut } = useAuth()
+  const { isNavigating, pendingHref, startNavigation } = useAdminNavigation()
   const [threatLevel, setThreatLevel] = useState<string | null>(null)
 
   // Determine dynamic prefix: /superadmin or [adminRoute]
@@ -142,8 +145,10 @@ export function AdminSidebar({
       <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200/80 bg-white">
         <Link 
           href={secretPrefix} 
-          prefetch={false}
-          onClick={() => isMobile && closeMobile?.()}
+          onClick={() => {
+            startNavigation(secretPrefix)
+            if (isMobile) closeMobile?.()
+          }}
           className="flex items-center gap-3 overflow-hidden group focus:outline-none"
         >
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-600/20 group-hover:scale-105 transition-transform">
@@ -175,29 +180,37 @@ export function AdminSidebar({
             {group.items.map((item) => {
               const fullHref = `${secretPrefix}${item.href}`
               const isActive = isRouteActive(pathname, fullHref, allHrefs)
+              const normalizedHref = fullHref.replace(/\/$/, "") || "/"
+              const isPending = isNavigating && pendingHref === normalizedHref
 
               return (
                 <Link
                   key={item.name}
                   href={fullHref}
-                  prefetch={false}
-                  onClick={() => isMobile && closeMobile?.()}
+                  onClick={() => {
+                    startNavigation(fullHref)
+                    if (isMobile) closeMobile?.()
+                  }}
                   title={!isOpen && !isMobile ? item.name : undefined}
                 >
                   <div
                     className={cn(
                       "relative flex items-center gap-3 px-3 py-2 rounded-xl transition-all duration-150 text-xs font-semibold group",
-                      isActive
+                      isActive || isPending
                         ? "bg-indigo-50/80 text-indigo-700 font-bold border border-indigo-200/60 shadow-xs"
                         : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent"
                     )}
                   >
-                    <item.icon
-                      className={cn(
-                        "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-110",
-                        isActive ? "text-indigo-600" : "text-slate-400 group-hover:text-slate-600"
-                      )}
-                    />
+                    {isPending ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-600" />
+                    ) : (
+                      <item.icon
+                        className={cn(
+                          "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-110",
+                          isActive ? "text-indigo-600" : "text-slate-400 group-hover:text-slate-600"
+                        )}
+                      />
+                    )}
                     {(isOpen || isMobile) && (
                       <span className="truncate flex-1 tracking-tight">{item.name}</span>
                     )}

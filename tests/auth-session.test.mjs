@@ -60,6 +60,21 @@ test("a delayed AI 401 cannot invalidate a newer Owner session", () => {
   }), false);
 });
 
+test("cookie-based refresh on page reload succeeds when no memory tokens exist", () => {
+  assert.equal(isSameAuthSession({
+    expectedAccessToken: undefined,
+    expectedRefreshToken: null,
+    currentAccessToken: null,
+    currentRefreshToken: null,
+  }), true);
+  assert.equal(isSameAuthSession({
+    expectedAccessToken: undefined,
+    expectedRefreshToken: null,
+    currentAccessToken: "newer-login-access",
+    currentRefreshToken: null,
+  }), false);
+});
+
 test("refresh requests serialize across browser tabs when Web Locks are available", async () => {
   const tails = new Map();
   const lockManager = {
