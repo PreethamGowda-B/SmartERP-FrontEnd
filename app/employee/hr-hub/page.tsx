@@ -104,21 +104,21 @@ export default function EmployeeWorkplace() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-accent to-accent/60 bg-clip-text text-transparent">
-              Workplace
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Workplace Hub
             </h1>
-            <p className="text-muted-foreground mt-1">
-              Stay updated and manage your absences.
+            <p className="text-sm text-slate-500 mt-1">
+              Stay updated with company announcements and manage your leave requests.
             </p>
           </div>
           <Dialog open={isLeaveModalOpen} onOpenChange={setIsLeaveModalOpen}>
             <DialogTrigger asChild>
-              <Button className="shadow-lg hover:shadow-accent/20 transition-all duration-300 gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+              <Button className="gap-2">
                 <Plus className="h-4 w-4" />
                 Apply for Leave
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] backdrop-blur-xl bg-background/80">
+            <DialogContent className="sm:max-w-[500px] bg-white">
               <DialogHeader>
                 <DialogTitle>Leave Application</DialogTitle>
                 <DialogDescription>

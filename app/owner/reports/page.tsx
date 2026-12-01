@@ -187,12 +187,12 @@ export default function ReportsPage() {
         {/* Header */}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="text-3xl font-bold">Reports & Analytics</h1>
-            <p className="text-muted-foreground text-sm mt-1">Real-time data from your workforce</p>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Reports & Analytics</h1>
+            <p className="text-slate-500 text-sm mt-1">Real-time operational metrics from your workforce</p>
           </div>
           <div className="flex items-center gap-2">
             <Select value={period} onValueChange={setPeriod}>
-              <SelectTrigger className="w-40">
+              <SelectTrigger className="w-40 bg-white border-slate-200">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -202,7 +202,7 @@ export default function ReportsPage() {
                 <SelectItem value="year">This Year</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={() => loadAll(period)} disabled={loading}>
+            <Button variant="outline" className="bg-white border-slate-200" onClick={() => loadAll(period)} disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
             </Button>
             <Button onClick={handleExport} disabled={loading || Boolean(error) || !attendance || !jobs || !materials || !inventory}>
@@ -220,8 +220,13 @@ export default function ReportsPage() {
         )}
 
         {loading && (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-24 rounded-xl bg-white border border-slate-200/80 animate-pulse" />
+              ))}
+            </div>
+            <div className="h-72 rounded-xl bg-white border border-slate-200/80 animate-pulse" />
           </div>
         )}
 
@@ -237,7 +242,7 @@ export default function ReportsPage() {
 
             {/* Tabs */}
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid grid-cols-5 w-full">
+              <TabsList className="flex flex-wrap h-auto w-full sm:w-auto justify-start gap-1 bg-slate-100/80 p-1 rounded-xl">
                 <TabsTrigger value="attendance"><Clock className="h-3.5 w-3.5 mr-1.5" />Attendance</TabsTrigger>
                 <TabsTrigger value="jobs"><BarChart3 className="h-3.5 w-3.5 mr-1.5" />Jobs</TabsTrigger>
                 <TabsTrigger value="employees"><Users className="h-3.5 w-3.5 mr-1.5" />Employees</TabsTrigger>

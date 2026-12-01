@@ -104,6 +104,7 @@ export function JobProvider({ children }: { children: React.ReactNode }) {
 
     async function loadJobs() {
       if (isPublic || !user || !storageKey || loadedScopeRef.current !== scope || requestInFlightRef.current) return
+      if (String(user.role || "").toLowerCase() === "super_admin") return
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return
       if (typeof navigator !== "undefined" && !navigator.onLine) return
       requestInFlightRef.current = true

@@ -52,39 +52,49 @@ export default function DocumentsPage() {
       <div className="p-6 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Documents Management
             </h1>
-            <p className="text-muted-foreground mt-1">Manage personal files and identification for your team.</p>
+            <p className="text-sm text-slate-500 mt-1">Manage personal files and identification for your team.</p>
           </div>
         </div>
 
         {/* Search and Filters */}
         <div className="flex items-center gap-4">
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
               placeholder="Search employees..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 bg-white border-slate-200"
             />
           </div>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="flex flex-col items-center gap-4">
-              <Loader2 className="h-10 w-10 animate-spin text-primary" />
-              <p className="text-muted-foreground animate-pulse">Loading employee directory...</p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <Card key={idx} className="bg-white border border-slate-200/80 shadow-xs">
+                <CardHeader className="pb-3 flex flex-row items-center gap-4">
+                  <div className="h-12 w-12 rounded-full bg-slate-100 animate-pulse" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-32 bg-slate-100 animate-pulse rounded" />
+                    <div className="h-3 w-24 bg-slate-100 animate-pulse rounded" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-8 bg-slate-50 animate-pulse rounded" />
+                </CardContent>
+              </Card>
+            ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map((employee) => (
               <Card 
                 key={employee.id} 
-                className="group hover:shadow-lg transition-all cursor-pointer border-transparent hover:border-primary/20"
+                className="group bg-white hover:shadow-sm transition-all cursor-pointer border border-slate-200/80 hover:border-primary/30 shadow-xs"
                 onClick={() => router.push(`/owner/documents/${employee.id}`)}
               >
                 <CardHeader className="pb-3 flex flex-row items-center gap-4">

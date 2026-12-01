@@ -5,7 +5,10 @@ import { useEffect, useRef, useState, useCallback } from "react"
 import { OwnerLayout } from "@/components/owner-layout"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { MapPin, Users, Wifi, WifiOff, RefreshCw } from "lucide-react"
+import { MapPin, Users, Wifi, WifiOff, RefreshCw, Search, Crosshair, AlertCircle } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { apiClient } from "@/lib/apiClient"
 import { logger } from "@/lib/logger"
 import { LockedFeatureScreen } from "@/components/locked-feature-screen"
@@ -56,6 +59,9 @@ export default function EmployeeTrackingPage() {
     const [selectedId, setSelectedId] = useState<string | null>(null)
     const [lastRefresh, setLastRefresh] = useState<Date | null>(null)
     const [loading, setLoading] = useState(true)
+    const [fetchError, setFetchError] = useState<string | null>(null)
+    const [searchQuery, setSearchQuery] = useState("")
+    const [statusFilter, setStatusFilter] = useState<"all" | "online" | "offline" | "no_gps">("all")
     const [mapReady, setMapReady] = useState(false)
 
     // ─── Inject Leaflet CSS ─────────────────────────────────────────────────────
@@ -187,6 +193,7 @@ export default function EmployeeTrackingPage() {
             const data: EmployeeLocation[] = Array.isArray(res) ? res : (res?.data ?? [])
             setEmployees(data)
             setLastRefresh(new Date())
+            setFetchError(null)
 
             if (mapReady) {
                 const ids = new Set(data.map(e => e.id))
@@ -199,6 +206,7 @@ export default function EmployeeTrackingPage() {
             }
         } catch (err) {
             logger.error("[Tracking] Failed to fetch locations:", err)
+            setFetchError("Unable to refresh live locations. Check your connection and try again.")
         } finally {
             setLoading(false)
         }
@@ -221,9 +229,38 @@ export default function EmployeeTrackingPage() {
         if (marker) setTimeout(() => marker.openPopup(), 1300)
     }
 
-    const withLocation = employees.filter(e => e.latitude != null)
-    const withoutLocation = employees.filter(e => e.latitude == null)
+    const handleFitAllPins = () => {
+        const L = leafletRef.current
+        const map = mapRef.current
+        if (!L || !map || withLocation.length === 0) return
+        const bounds = L.latLngBounds(withLocation.map(e => [e.latitude!, e.longitude!]))
+        map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15 })
+    }
+
+    const withLocation = employees.filter(e => e.latitude != null && e.longitude != null)
+    const withoutLocation = employees.filter(e => e.latitude == null || e.longitude == null)
     const onlineCount = withLocation.filter(e => e.is_online).length
+
+    const normalizedQuery = searchQuery.trim().toLowerCase()
+    const matchesSearch = (emp: EmployeeLocation) =>
+        !normalizedQuery ||
+        emp.name.toLowerCase().includes(normalizedQuery) ||
+        emp.position.toLowerCase().includes(normalizedQuery) ||
+        (emp.department && emp.department.toLowerCase().includes(normalizedQuery))
+
+    const filteredWithLocation = withLocation.filter(emp => {
+        if (!matchesSearch(emp)) return false
+        if (statusFilter === "online") return emp.is_online
+        if (statusFilter === "offline") return !emp.is_online
+        if (statusFilter === "no_gps") return false
+        return true
+    })
+
+    const filteredWithoutLocation = withoutLocation.filter(emp => {
+        if (!matchesSearch(emp)) return false
+        if (statusFilter === "online" || statusFilter === "offline") return false
+        return true
+    })
 
     if (!hasLocationTracking) {
         return (
@@ -241,48 +278,85 @@ export default function EmployeeTrackingPage() {
 
     return (
         <OwnerLayout>
-            <div className="space-y-6 animate-in fade-in duration-700">
+            <div className="space-y-5">
 
                 {/* ── Header ─────────────────────────────────────────────────────── */}
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-3xl font-bold bg-linear-to-r from-primary to-accent bg-clip-text text-transparent flex items-center gap-2">
-                            <MapPin className="h-7 w-7 text-primary" />
-                            Employee Tracking
-                        </h1>
-                        <p className="text-muted-foreground mt-1">
-                            Live GPS location of your field staff
-                        </p>
-                    </div>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                            <MapPin className="h-5 w-5" />
+                        </div>
+                        <div>
+                            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                                Employee Tracking
+                            </h1>
+                            <p className="text-sm text-slate-500">
+                                Live GPS location and availability of your field staff
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2.5">
                         {lastRefresh && (
-                            <span className="text-xs text-muted-foreground hidden sm:block">
+                            <span className="text-xs text-slate-500 hidden sm:inline">
                                 Updated {formatLastSeen(lastRefresh.toISOString())}
                             </span>
                         )}
-                        <button
+                        {withLocation.length > 0 && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={handleFitAllPins}
+                                className="h-9 gap-1.5 text-xs bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                            >
+                                <Crosshair className="h-3.5 w-3.5" />
+                                Fit all pins
+                            </Button>
+                        )}
+                        <Button
+                            variant="outline"
+                            size="sm"
                             onClick={fetchLocations}
-                            className="p-2 rounded-lg border border-border hover:bg-accent transition-colors"
+                            className="h-9 gap-1.5 text-xs bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
                             title="Refresh now"
                         >
-                            <RefreshCw className="h-4 w-4 text-muted-foreground" />
-                        </button>
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            Refresh
+                        </Button>
                     </div>
                 </div>
+
+                {fetchError && (
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50/80 px-4 py-3 text-sm text-red-700">
+                        <div className="flex items-center gap-2">
+                            <AlertCircle className="h-4 w-4 shrink-0" />
+                            <span>{fetchError}</span>
+                        </div>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={fetchLocations}
+                            className="h-7 text-xs border-red-200 bg-white text-red-700 hover:bg-red-50"
+                        >
+                            Retry
+                        </Button>
+                    </div>
+                )}
 
                 {/* ── Stats ──────────────────────────────────────────────────────── */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                     {[
-                        { label: "Total Employees", value: employees.length, icon: Users, color: "text-primary" },
-                        { label: "Sharing Location", value: withLocation.length, icon: MapPin, color: "text-blue-500" },
-                        { label: "Online Now", value: onlineCount, icon: Wifi, color: "text-green-500" },
-                    ].map(({ label, value, icon: Icon, color }) => (
-                        <Card key={label} className="hover:shadow-md transition-shadow">
-                            <CardContent className="flex items-center gap-3 p-4">
-                                <Icon className={`h-5 w-5 ${color} shrink-0`} />
+                        { label: "Total Employees", value: employees.length, icon: Users, iconBg: "bg-slate-100 text-slate-700", valueCls: "text-slate-900" },
+                        { label: "Sharing Location", value: withLocation.length, icon: MapPin, iconBg: "bg-blue-50 text-blue-600", valueCls: "text-blue-700" },
+                        { label: "Online Now", value: onlineCount, icon: Wifi, iconBg: "bg-emerald-50 text-emerald-600", valueCls: "text-emerald-700" },
+                    ].map(({ label, value, icon: Icon, iconBg, valueCls }) => (
+                        <Card key={label} className="bg-white border border-slate-200/80 shadow-xs hover:shadow-sm transition-shadow">
+                            <CardContent className="flex items-center gap-3.5 p-4">
+                                <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}>
+                                    <Icon className="h-5 w-5" />
+                                </div>
                                 <div>
-                                    <div className={`text-2xl font-bold ${color}`}>{value}</div>
-                                    <div className="text-xs text-muted-foreground">{label}</div>
+                                    <div className={`text-2xl font-bold tracking-tight ${valueCls}`}>{value}</div>
+                                    <div className="text-xs font-medium text-slate-500">{label}</div>
                                 </div>
                             </CardContent>
                         </Card>
@@ -290,53 +364,96 @@ export default function EmployeeTrackingPage() {
                 </div>
 
                 {/* ── Main content: employee list + map ──────────────────────────── */}
-                <div className="flex flex-col lg:flex-row gap-4 h-auto lg:h-[600px]">
+                <div className="flex flex-col lg:flex-row gap-4 h-auto lg:h-[620px]">
 
                     {/* Employee list */}
-                    <Card className="w-full lg:w-72 shrink-0 max-h-[260px] lg:max-h-none flex flex-col overflow-hidden">
-                        <CardHeader className="pb-2 shrink-0">
-                            <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                                Employees
-                            </CardTitle>
+                    <Card className="w-full lg:w-80 shrink-0 max-h-[340px] lg:max-h-none flex flex-col overflow-hidden bg-white border border-slate-200/80 shadow-xs">
+                        <CardHeader className="pb-2.5 pt-3.5 px-3.5 shrink-0 border-b border-slate-100 space-y-2.5">
+                            <div className="flex items-center justify-between">
+                                <CardTitle className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                    Field Staff ({filteredWithLocation.length + filteredWithoutLocation.length})
+                                </CardTitle>
+                            </div>
+                            <div className="relative">
+                                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                                <Input
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search name or role..."
+                                    className="h-8 pl-8 text-xs bg-slate-50/70 border-slate-200"
+                                />
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                                {(
+                                    [
+                                        { id: "all", label: "All" },
+                                        { id: "online", label: "Online" },
+                                        { id: "offline", label: "Offline" },
+                                        { id: "no_gps", label: "No GPS" },
+                                    ] as const
+                                ).map(tab => (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setStatusFilter(tab.id)}
+                                        className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                                            statusFilter === tab.id
+                                                ? "bg-primary text-primary-foreground"
+                                                : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
                         </CardHeader>
                         <CardContent className="flex-1 overflow-y-auto p-2 space-y-1">
                             {loading ? (
-                                <div className="flex items-center justify-center h-32 text-muted-foreground text-sm">
-                                    Loading…
+                                <div className="space-y-2 p-2">
+                                    {Array.from({ length: 5 }).map((_, i) => (
+                                        <div key={i} className="flex items-center gap-3 p-2">
+                                            <Skeleton className="h-8 w-8 rounded-full shrink-0" />
+                                            <div className="flex-1 space-y-1.5">
+                                                <Skeleton className="h-3.5 w-28" />
+                                                <Skeleton className="h-3 w-20" />
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
-                            ) : employees.length === 0 ? (
-                                <div className="text-center py-8 text-muted-foreground text-sm">
-                                    No employees found
+                            ) : filteredWithLocation.length === 0 && filteredWithoutLocation.length === 0 ? (
+                                <div className="text-center py-10 px-3 text-slate-500 text-xs">
+                                    {employees.length === 0 ? "No employees found" : "No employees match your filter"}
                                 </div>
                             ) : (
                                 <>
-                                    {withLocation.map(emp => (
+                                    {filteredWithLocation.map(emp => (
                                         <button
                                             key={emp.id}
                                             onClick={() => handleEmployeeClick(emp)}
-                                            className={`w-full flex items-center gap-3 p-2.5 rounded-lg text-left transition-all duration-200 ${selectedId === emp.id
+                                            className={`w-full flex items-center gap-3 p-2.5 rounded-lg text-left transition-colors ${selectedId === emp.id
                                                     ? "bg-primary/10 border border-primary/30"
-                                                    : "hover:bg-accent/50 border border-transparent"
+                                                    : "hover:bg-slate-50 border border-transparent"
                                                 }`}
                                         >
                                             {/* Avatar */}
-                                            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0 ${emp.is_online ? "bg-blue-500" : "bg-gray-400"
+                                            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0 ${emp.is_online ? "bg-blue-600" : "bg-slate-400"
                                                 }`}>
                                                 {emp.name.charAt(0).toUpperCase()}
                                             </div>
 
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-medium truncate">{emp.name}</p>
-                                                <p className="text-xs text-muted-foreground truncate">{emp.position}</p>
-                                                <p className="text-[10px] text-muted-foreground/70">
+                                                <p className="text-sm font-medium text-slate-900 truncate">{emp.name}</p>
+                                                <p className="text-xs text-slate-500 truncate">{emp.position}</p>
+                                                <p className="text-[10px] text-slate-400">
                                                     {formatLastSeen(emp.location_updated_at)}
                                                 </p>
                                             </div>
 
                                             <Badge
-                                                className={`text-[10px] px-1.5 py-0.5 shrink-0 ${emp.is_online
-                                                        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                                                        : "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                                                variant="secondary"
+                                                className={`text-[10px] px-1.5 py-0.5 shrink-0 font-medium ${emp.is_online
+                                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                        : "bg-slate-100 text-slate-600 border border-slate-200"
                                                     }`}
                                             >
                                                 {emp.is_online ? "Online" : "Offline"}
@@ -344,24 +461,24 @@ export default function EmployeeTrackingPage() {
                                         </button>
                                     ))}
 
-                                    {withoutLocation.length > 0 && (
+                                    {filteredWithoutLocation.length > 0 && (
                                         <>
-                                            <div className="px-2 py-1 text-[10px] text-muted-foreground uppercase tracking-wide font-medium mt-2">
-                                                No location data
+                                            <div className="px-2 py-1 text-[10px] text-slate-400 uppercase tracking-wider font-semibold mt-2">
+                                                Location unavailable ({filteredWithoutLocation.length})
                                             </div>
-                                            {withoutLocation.map(emp => (
+                                            {filteredWithoutLocation.map(emp => (
                                                 <div
                                                     key={emp.id}
-                                                    className="flex items-center gap-3 p-2.5 rounded-lg opacity-50"
+                                                    className="flex items-center gap-3 p-2.5 rounded-lg bg-slate-50/60 border border-slate-100"
                                                 >
-                                                    <div className="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-sm font-bold shrink-0">
+                                                    <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">
                                                         {emp.name.charAt(0).toUpperCase()}
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-sm font-medium truncate">{emp.name}</p>
-                                                        <p className="text-xs text-muted-foreground">Not sharing</p>
+                                                        <p className="text-sm font-medium text-slate-700 truncate">{emp.name}</p>
+                                                        <p className="text-xs text-slate-400">Not sharing GPS</p>
                                                     </div>
-                                                    <WifiOff className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                                    <WifiOff className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                                                 </div>
                                             ))}
                                         </>
@@ -372,17 +489,17 @@ export default function EmployeeTrackingPage() {
                     </Card>
 
                     {/* Map Container */}
-                    <Card className="flex-1 overflow-hidden relative border border-border/60 shadow-sm">
+                    <Card className="flex-1 overflow-hidden relative bg-white border border-slate-200/80 shadow-xs">
                         {/* Status notification banner when employees exist but haven't pushed GPS coordinates yet */}
                         {!loading && withLocation.length === 0 && (
-                            <div className="absolute top-4 left-4 right-4 z-10 bg-background/95 backdrop-blur-md border border-border p-3.5 rounded-xl flex items-center gap-3 shadow-md transition-all">
-                                <div className="p-2.5 rounded-full bg-primary/10 text-primary shrink-0">
+                            <div className="absolute top-4 left-4 right-4 z-10 bg-white/95 backdrop-blur-md border border-slate-200 p-3.5 rounded-xl flex items-center gap-3 shadow-sm">
+                                <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
                                     <MapPin className="h-5 w-5" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-xs font-semibold text-foreground">Waiting for live GPS coordinates</p>
-                                    <p className="text-[11px] text-muted-foreground truncate">
-                                        Employee is online. Pins will automatically appear live once location access is enabled on device.
+                                    <p className="text-xs font-semibold text-slate-900">Waiting for live GPS coordinates</p>
+                                    <p className="text-[11px] text-slate-500 truncate">
+                                        Pins will appear automatically once staff enable location sharing on their devices.
                                     </p>
                                 </div>
                             </div>
@@ -391,8 +508,8 @@ export default function EmployeeTrackingPage() {
                         {/* Leaflet map mount point */}
                         <div
                             ref={containerRef}
-                            className="w-full h-full min-h-[500px] rounded-xl relative z-0"
-                            style={{ width: "100%", height: "100%", minHeight: 500 }}
+                            className="w-full h-full min-h-[460px] lg:min-h-[580px] rounded-xl relative z-0"
+                            style={{ width: "100%", height: "100%" }}
                         />
                     </Card>
                 </div>

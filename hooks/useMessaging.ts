@@ -32,6 +32,7 @@ type Action =
   | { type: 'APPEND_MESSAGES'; payload: { messages: Message[]; hasMore: boolean } }
   | { type: 'PREPEND_MESSAGE'; payload: Message }         // optimistic send
   | { type: 'REPLACE_MESSAGE'; payload: { tempId: string; message: Message } }
+  | { type: 'MARK_MESSAGE_FAILED'; payload: string }      // mark failed instead of deleting
   | { type: 'REMOVE_MESSAGE'; payload: string }           // remove by id
   | { type: 'RECEIVE_MESSAGE'; payload: NewMessageEvent }
   | { type: 'UPDATE_ONLINE_STATUS'; payload: StatusChangeEvent }
@@ -72,6 +73,14 @@ function reducer(state: MessagingState, action: Action): MessagingState {
           String(m.id) === String(action.payload.tempId) ? action.payload.message : m
         )
       }
+    case 'MARK_MESSAGE_FAILED':
+      return {
+        ...state,
+        sending: false,
+        messages: state.messages.map(m =>
+          String(m.id) === String(action.payload) ? { ...m, receipt: 'failed' as const } : m
+        )
+      }
     case 'REMOVE_MESSAGE':
       return {
         ...state,
@@ -102,6 +111,10 @@ function reducer(state: MessagingState, action: Action): MessagingState {
         return 0
       })
       if (state.activeConversationId === conversation_id) {
+        const alreadyExists = state.messages.some(m => String(m.id) === String(message_id))
+        if (alreadyExists) {
+          return { ...state, conversations: updatedConvs }
+        }
         return { ...state, conversations: updatedConvs, messages: [...state.messages, newMsg] }
       }
       return { ...state, conversations: updatedConvs }
@@ -169,8 +182,8 @@ function reducer(state: MessagingState, action: Action): MessagingState {
         ...state,
         messages: state.messages.map(m => {
           if (!idSet.has(String(m.id)) || !m.is_mine) return m
-          // Only upgrade receipt status (sent → delivered → read)
-          const order = { sent: 0, delivered: 1, read: 2 }
+          // Only upgrade receipt status (failed → sent → delivered → read)
+          const order: Record<NonNullable<Message['receipt']>, number> = { failed: -1, sent: 0, delivered: 1, read: 2 }
           const current = m.receipt ?? 'sent'
           if ((order[status] ?? 0) > (order[current] ?? 0)) {
             return { ...m, receipt: status }
@@ -290,10 +303,10 @@ export function useMessaging(currentUserId: string) {
     }
   }, [setActive, state.conversations])
 
-  // Send a message (optionally with an attachment)
+  // Send a message (optionally with an attachment) — supports rapid back-to-back optimistic sends
   const sendMessage = useCallback(async (content: string, attachment?: MessageAttachment) => {
     const conversationId = activeConvRef.current
-    if (!conversationId || (!content.trim() && !attachment) || state.sending) return
+    if (!conversationId || (!content.trim() && !attachment)) return
 
     // Stop typing indicator before sending
     sendTypingRaw(conversationId, false)
@@ -301,7 +314,7 @@ export function useMessaging(currentUserId: string) {
     const isImg = attachment?.file_type?.startsWith('image/') || attachment?.media_type === 'image'
     const isAud = attachment?.media_type === 'audio' || attachment?.file_type?.startsWith('audio/')
 
-    const tempId = `temp_${Date.now()}`
+    const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
     const optimisticMsg: Message = {
       id: tempId,
       conversation_id: conversationId,
@@ -356,10 +369,10 @@ export function useMessaging(currentUserId: string) {
         }
       })
     } catch (err: any) {
-      dispatch({ type: 'REMOVE_MESSAGE', payload: tempId })
+      dispatch({ type: 'MARK_MESSAGE_FAILED', payload: tempId })
       toast.error(err?.message || 'Failed to send message')
     }
-  }, [state.sending, currentUserId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentUserId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Internal — send typing event without debounce guard (used by sendMessage)
   function sendTypingRaw(conversationId: string, typing: boolean) {

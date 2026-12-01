@@ -119,22 +119,22 @@ export default function OwnerHRHub() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               HR Hub
             </h1>
-            <p className="text-muted-foreground mt-1">
+            <p className="text-sm text-slate-500 mt-1">
               Broadcast announcements and manage team leave requests.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <Dialog open={isAnnouncementModalOpen} onOpenChange={setIsAnnouncementModalOpen}>
               <DialogTrigger asChild>
-                <Button className="shadow-lg hover:shadow-primary/20 transition-all duration-300 gap-2">
+                <Button className="gap-2">
                   <Plus className="h-4 w-4" />
                   New Announcement
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[500px] backdrop-blur-xl bg-background/80">
+              <DialogContent className="sm:max-w-[500px] bg-white">
                 <DialogHeader>
                   <DialogTitle>Broadcast Announcement</DialogTitle>
                   <DialogDescription>
@@ -246,7 +246,7 @@ export default function OwnerHRHub() {
                       exit={{ opacity: 0, scale: 0.95 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <Card className="group overflow-hidden border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-lg">
+                      <Card className="group overflow-hidden bg-white border border-slate-200/80 hover:border-primary/40 transition-all duration-200 shadow-xs hover:shadow-sm">
                         <CardHeader className="pb-3">
                           <div className="flex justify-between items-start">
                             <Badge variant={

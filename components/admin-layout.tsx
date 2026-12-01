@@ -16,17 +16,23 @@ interface AdminLayoutProps {
   children: React.ReactNode
 }
 
+let verifiedAdminUserId: string | null = null
+
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
-  const [platformAccess, setPlatformAccess] = useState<'checking' | 'allowed' | 'denied' | 'unavailable'>('checking')
-  const [accessRetry, setAccessRetry] = useState(0)
   const pathname = usePathname()
   const router = useRouter()
   const { user, isLoading } = useAuth()
   const userId = user?.id
-  const [isSuperAdminContext, setIsSuperAdminContext] = useState(false)
+  const [platformAccess, setPlatformAccess] = useState<'checking' | 'allowed' | 'denied' | 'unavailable'>(() =>
+    userId && verifiedAdminUserId === String(userId) ? 'allowed' : 'checking'
+  )
+  const [accessRetry, setAccessRetry] = useState(0)
+  const [isSuperAdminContext, setIsSuperAdminContext] = useState(() =>
+    typeof window !== "undefined" ? isSuperAdminPortalContext(window.location.hostname, pathname) : true
+  )
 
   useEffect(() => {
     setMounted(true)
@@ -44,13 +50,19 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   // The API is authoritative because it also supports the configured platform-admin email exception.
   useEffect(() => {
     if (!isSuperAdminContext) {
+      verifiedAdminUserId = null
       setPlatformAccess('denied')
       return
     }
     if (isLoading) return
     if (!userId) {
+      verifiedAdminUserId = null
       setPlatformAccess('denied')
       router.replace("/superadmin/login")
+      return
+    }
+    if (verifiedAdminUserId === String(userId) && accessRetry === 0) {
+      setPlatformAccess('allowed')
       return
     }
 
@@ -58,10 +70,18 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     setPlatformAccess('checking')
     apiClient<{ authorized: boolean }>("/api/admin/access")
       .then((result) => {
-        if (active) setPlatformAccess(result?.authorized ? 'allowed' : 'denied')
+        if (!active) return
+        if (result?.authorized) {
+          verifiedAdminUserId = String(userId)
+          setPlatformAccess('allowed')
+        } else {
+          verifiedAdminUserId = null
+          setPlatformAccess('denied')
+        }
       })
       .catch((error: any) => {
         if (!active) return
+        verifiedAdminUserId = null
         if (error?.status === 401 || error?.status === 403) {
           logger.warn("🚫 Access denied: platform admin authorization failed")
           setPlatformAccess('denied')

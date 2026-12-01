@@ -191,6 +191,7 @@ export function ChatArea({
               key={item.message.id}
               message={item.message}
               isOwn={item.message.is_mine}
+              onRetry={(msg) => onSend(msg.content, msg.attachment)}
             />
           )
         })}

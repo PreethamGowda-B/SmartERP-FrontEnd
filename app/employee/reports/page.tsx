@@ -34,16 +34,16 @@ async function fetchReport(endpoint: string, period: string) {
 
 function StatCard({ icon: Icon, label, value, sub, color = "text-primary" }: any) {
     return (
-        <Card>
-            <CardContent className="p-5">
+        <Card className="bg-white border border-slate-200/80 shadow-xs">
+            <CardContent className="p-4 sm:p-5">
                 <div className="flex items-start gap-3">
-                    <div className={`p-2 rounded-lg bg-muted ${color}`}>
+                    <div className={`p-2 rounded-lg bg-slate-100/80 ${color}`}>
                         <Icon className="h-5 w-5" />
                     </div>
                     <div>
-                        <p className="text-sm text-muted-foreground">{label}</p>
-                        <p className="text-2xl font-bold">{value ?? "—"}</p>
-                        {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
+                        <p className="text-xs font-medium text-slate-500">{label}</p>
+                        <p className="text-2xl font-bold tracking-tight text-slate-900">{value ?? "—"}</p>
+                        {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
                     </div>
                 </div>
             </CardContent>
@@ -152,12 +152,12 @@ export default function EmployeeReportsPage() {
                 {/* Header */}
                 <div className="flex items-center justify-between flex-wrap gap-3">
                     <div>
-                        <h1 className="text-3xl font-bold">My Reports</h1>
-                        <p className="text-muted-foreground text-sm mt-1">Your personal work history and stats</p>
+                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Reports</h1>
+                        <p className="text-slate-500 text-sm mt-1">Your personal work history and performance stats</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <Select value={period} onValueChange={setPeriod}>
-                            <SelectTrigger className="w-40">
+                            <SelectTrigger className="w-40 bg-white border-slate-200">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -167,7 +167,7 @@ export default function EmployeeReportsPage() {
                                 <SelectItem value="year">This Year</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Button variant="outline" onClick={() => loadAll(period)} disabled={loading}>
+                        <Button variant="outline" className="bg-white border-slate-200" onClick={() => loadAll(period)} disabled={loading}>
                             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
                         </Button>
                         <Button onClick={handleExport} disabled={loading || !attendance}>
@@ -185,8 +185,13 @@ export default function EmployeeReportsPage() {
                 )}
 
                 {loading && !attendance && (
-                    <div className="flex items-center justify-center py-20">
-                        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            {Array.from({ length: 4 }).map((_, i) => (
+                                <div key={i} className="h-24 rounded-xl bg-white border border-slate-200/80 animate-pulse" />
+                            ))}
+                        </div>
+                        <div className="h-64 rounded-xl bg-white border border-slate-200/80 animate-pulse" />
                     </div>
                 )}
 

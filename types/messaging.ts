@@ -39,7 +39,7 @@ export interface Message {
   message_type: 'text' | 'image' | 'document' | 'audio' | 'erp_card'
   created_at: string // ISO UTC
   is_mine: boolean
-  receipt?: 'sent' | 'delivered' | 'read'   // only on own messages
+  receipt?: 'sent' | 'delivered' | 'read' | 'failed'   // only on own messages
   attachment?: MessageAttachment
   // ERP Card fields
   erp_record_type?: 'job' | 'invoice' | 'leave' | 'payslip' | 'asset' | string

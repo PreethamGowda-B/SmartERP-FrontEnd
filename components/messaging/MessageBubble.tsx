@@ -2,7 +2,7 @@
 
 import React from "react"
 import { cn } from "@/lib/utils"
-import { Check, CheckCheck, Play } from "lucide-react"
+import { AlertCircle, Check, CheckCheck, Play, RotateCcw } from "lucide-react"
 import { AttachmentPreview } from "./AttachmentPreview"
 import { ErpChatCard } from "@/components/erp-chat-card"
 import type { Message, MessageAttachment } from "@/types/messaging"
@@ -10,6 +10,7 @@ import type { Message, MessageAttachment } from "@/types/messaging"
 interface MessageBubbleProps {
   message: Message
   isOwn: boolean
+  onRetry?: (message: Message) => void
 }
 
 function formatRelativeTime(iso: string): string {
@@ -25,6 +26,9 @@ function formatRelativeTime(iso: string): string {
 }
 
 function ReceiptIcon({ status }: { status: Message["receipt"] }) {
+  if (status === "failed") {
+    return <AlertCircle className="h-3 w-3 text-destructive" aria-label="Failed to send" />
+  }
   if (!status || status === "sent") {
     return <Check className="h-3 w-3 text-primary-foreground/50" aria-label="Sent" />
   }
@@ -35,8 +39,9 @@ function ReceiptIcon({ status }: { status: Message["receipt"] }) {
   return <CheckCheck className="h-3 w-3 text-blue-300" aria-label="Read" />
 }
 
-export function MessageBubble({ message, isOwn }: MessageBubbleProps) {
+export function MessageBubble({ message, isOwn, onRetry }: MessageBubbleProps) {
   const isTemp = String(message.id).startsWith("temp_")
+  const isFailed = message.receipt === "failed"
   const isErpCard = message.message_type === "erp_card"
   const mediaUrl = message.attachment?.media_url || message.attachment?.file_url || (message as any).media_url
   const isAudio = message.message_type === "audio" || message.attachment?.media_type === "audio" || (message as any).media_type === "audio" || Boolean(message.attachment?.file_type?.startsWith("audio/"))
@@ -123,7 +128,8 @@ export function MessageBubble({ message, isOwn }: MessageBubbleProps) {
             isOwn
               ? "bg-primary text-primary-foreground rounded-br-sm"
               : "bg-muted rounded-bl-sm",
-            isTemp && "opacity-60",
+            isTemp && !isFailed && "opacity-60",
+            isFailed && "ring-1 ring-destructive/50 opacity-90",
             // Remove horizontal padding if only an image attachment and no text
             !hasTextContent && isImage && "p-1"
           )}
@@ -141,12 +147,28 @@ export function MessageBubble({ message, isOwn }: MessageBubbleProps) {
           )}
         </div>
 
-        {/* Timestamp + receipt */}
-        {!isTemp && (
-          <div className={cn("flex items-center gap-1 mt-0.5 px-1", isOwn ? "flex-row-reverse" : "flex-row")}>
-            <span className="text-[10px] text-muted-foreground" suppressHydrationWarning>
-              {formatRelativeTime(message.created_at)}
-            </span>
+        {/* Timestamp + receipt / failed state */}
+        {(!isTemp || isFailed) && (
+          <div className={cn("flex items-center gap-1.5 mt-0.5 px-1", isOwn ? "flex-row-reverse" : "flex-row")}>
+            {isFailed ? (
+              <>
+                <span className="text-[10px] text-destructive font-medium">Failed to send</span>
+                {onRetry && (
+                  <button
+                    type="button"
+                    onClick={() => onRetry(message)}
+                    className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-primary hover:underline"
+                  >
+                    <RotateCcw className="h-2.5 w-2.5" />
+                    Retry
+                  </button>
+                )}
+              </>
+            ) : (
+              <span className="text-[10px] text-muted-foreground" suppressHydrationWarning>
+                {formatRelativeTime(message.created_at)}
+              </span>
+            )}
             {isOwn && (
               <ReceiptIcon status={message.receipt} />
             )}
