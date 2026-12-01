@@ -10,7 +10,7 @@ import {
   MessageSquarePlus, Bug, AlertTriangle, Lock, Zap,
   History, Plus, Trash2, Edit3, Search, Check, Brain, TrendingUp, Package,
   CalendarCheck, CreditCard, Users, FileSpreadsheet, BarChart3,
-  ShieldCheck, Clock, Mic, Cpu, Wrench, ShieldAlert
+  ShieldCheck, Clock, Mic, Cpu, Wrench, ShieldAlert, Square
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -335,8 +335,12 @@ export function SmartAIPanel() {
     !pathname ||
     pathname === "/" ||
     pathname === "/customer/landing" ||
+    pathname === "/customer/login" ||
+    pathname === "/customer/signup" ||
+    pathname === "/customer/verify-otp" ||
+    pathname === "/customer/onboarding" ||
+    pathname === "/customer/onboarding-wizard" ||
     pathname.startsWith("/auth") ||
-    pathname.startsWith("/customer") ||
     pathname === "/privacy" ||
     pathname === "/terms"
 
@@ -417,11 +421,15 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
   const [topActions, setTopActions] = React.useState<string[]>([])
   const [renamingConvId, setRenamingConvId] = React.useState<string | null>(null)
   const [renameValue, setRenameValue] = React.useState("")
+  const [streamStatus, setStreamStatus] = React.useState<string | null>(null)
+  const [creditsInfo, setCreditsInfo] = React.useState<{ creditsRemaining: number; monthlyAllocation: number; planTier: string } | null>(null)
 
   // ── Refs
   const messagesEndRef = React.useRef<HTMLDivElement>(null)
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
   const sendLockRef = React.useRef(false)
+  const streamAbortRef = React.useRef<AbortController | null>(null)
+  const userAbortedRef = React.useRef(false)
 
   // ── Load conversations from localStorage
   React.useEffect(() => {
@@ -432,6 +440,16 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
       setConversations(convs)
       setTopActions(getTopActions(String(user.id)))
       let active = true
+      apiClient<any>("/api/ai/credits").then((credits) => {
+        if (!active || !credits) return
+        if (typeof credits.creditsRemaining === "number") {
+          setCreditsInfo({
+            creditsRemaining: credits.creditsRemaining,
+            monthlyAllocation: Number(credits.monthlyAllocation || 0),
+            planTier: String(credits.planTier || "starter"),
+          })
+        }
+      }).catch(() => {})
       apiClient<any>("/api/ai/capabilities").then(async (capabilities) => {
         if (!active) return
         const serverConversations = capabilities?.conversations === true
@@ -899,12 +917,97 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
 
       if (scopesToSend.length > 0) body.modelScopes = scopesToSend
 
-      const data = await apiClient("/api/ai/agent", {
-        method: "POST",
-        timeoutMs: 30000,
-        ...(persistentAiEnabled && activeConvId ? { headers: { "Idempotency-Key": userMsg.requestKey || requestKeyOverride || `ai_${Date.now()}` } } : {}),
-        body: JSON.stringify(body),
-      })
+      let data: any = null
+      const useStreaming = !(isMultiAgent && scopesToSend.length > 1)
+      const requestIdempotencyKey = userMsg.requestKey || requestKeyOverride || `ai_${Date.now()}`
+
+      if (useStreaming) {
+        const controller = new AbortController()
+        streamAbortRef.current = controller
+        userAbortedRef.current = false
+        setStreamStatus("Understanding request...")
+
+        const headers: Record<string, string> = { "Content-Type": "application/json" }
+        if (token) headers["Authorization"] = `Bearer ${token}`
+        if (persistentAiEnabled && activeConvId) headers["Idempotency-Key"] = requestIdempotencyKey
+
+        const streamRes = await fetch(`${getApiOrigin()}/api/ai/agent/stream`, {
+          method: "POST",
+          credentials: "include",
+          headers,
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        })
+
+        const contentType = streamRes.headers.get("content-type") || ""
+        if (!streamRes.ok || !contentType.includes("text/event-stream") || !streamRes.body) {
+          const errPayload = await streamRes.json().catch(() => ({}))
+          throw Object.assign(new Error(errPayload?.error || errPayload?.message || "AI stream failed"), {
+            status: streamRes.status,
+            code: errPayload?.code,
+            error: errPayload?.error,
+          })
+        }
+
+        const reader = streamRes.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ""
+        let streamedText = ""
+
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          buffer += decoder.decode(value, { stream: true })
+          const blocks = buffer.split("\n\n")
+          buffer = blocks.pop() || ""
+
+          for (const block of blocks) {
+            let eventName = "message"
+            let dataLine = ""
+            for (const line of block.split("\n")) {
+              if (line.startsWith("event:")) eventName = line.slice(6).trim()
+              else if (line.startsWith("data:")) dataLine += line.slice(5).trim()
+            }
+            if (!dataLine) continue
+            let parsed: any = null
+            try { parsed = JSON.parse(dataLine) } catch { continue }
+
+            if (eventName === "status" && parsed?.label) {
+              setStreamStatus(parsed.label)
+            } else if (eventName === "token" && typeof parsed?.delta === "string") {
+              streamedText += parsed.delta
+              setMessages([...previousMessages, userMsg, { ...typingMsg, isTyping: false, text: streamedText }])
+            } else if (eventName === "error") {
+              throw Object.assign(new Error(parsed?.error || "AI request failed"), {
+                code: parsed?.code,
+                error: parsed?.error,
+              })
+            } else if (eventName === "done") {
+              data = parsed
+            }
+          }
+        }
+        streamAbortRef.current = null
+        setStreamStatus(null)
+        if (!data) {
+          data = { text: streamedText || "I've processed your request." }
+        }
+      } else {
+        data = await apiClient("/api/ai/agent", {
+          method: "POST",
+          timeoutMs: 30000,
+          ...(persistentAiEnabled && activeConvId ? { headers: { "Idempotency-Key": requestIdempotencyKey } } : {}),
+          body: JSON.stringify(body),
+        })
+      }
+
+      if (typeof data?.telemetry?.creditsRemaining === "number") {
+        setCreditsInfo((prev) => ({
+          creditsRemaining: data.telemetry.creditsRemaining,
+          monthlyAllocation: Number(data.telemetry.monthlyAllocation ?? prev?.monthlyAllocation ?? 0),
+          planTier: String(data.telemetry.planTier ?? prev?.planTier ?? "starter"),
+        }))
+      }
 
       // Update auto-badge if AI auto-selected a model
       if (data.autoSelectedModel) {
@@ -939,10 +1042,22 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
       // success animation for explicit successful confirmations below.
       setRobotMood("idle")
     } catch (err: any) {
+      streamAbortRef.current = null
+      setStreamStatus(null)
+      if (userAbortedRef.current && err?.name === "AbortError") {
+        userAbortedRef.current = false
+        setRobotMood("idle")
+        return
+      }
+      userAbortedRef.current = false
       let friendlyText = "I'm temporarily connecting to live services. Please ask again or select a suggested topic below."
       const apiMessage = err?.error || err?.message
       if (err?.message === "PLAN_LOCKED") {
         friendlyText = "This feature requires a higher plan. Upgrade to unlock full AI capabilities."
+      } else if (err?.code === "AI_CREDITS_EXHAUSTED" || err?.status === 402) {
+        friendlyText = apiMessage || "Monthly AI credits are exhausted for your company plan. Upgrade your plan or wait for monthly renewal."
+      } else if (err?.code === "AI_USER_DAILY_LIMIT_REACHED") {
+        friendlyText = apiMessage || "Daily per-user AI request limit reached. Please try again tomorrow."
       } else if (err?.status === 401) {
         friendlyText = "Your session could not be authenticated. Please sign in again."
       } else if (err?.status === 403) {
@@ -1168,7 +1283,12 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
                   </div>
                   <p className="mt-0.5 flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground">
                     <span className={cn("h-1.5 w-1.5 rounded-full", isLoading ? "animate-pulse bg-violet-500" : robotMood === "error" ? "bg-rose-500" : "bg-emerald-500")} />
-                    {isLoading || robotMood === "thinking" ? "Thinking…" : robotMood === "listening" ? "Listening…" : robotMood === "error" ? "Request failed · retry available" : "Online"}
+                    {isLoading || robotMood === "thinking" ? (streamStatus || "Thinking…") : robotMood === "listening" ? "Listening…" : robotMood === "error" ? "Request failed · retry available" : "Online"}
+                    {creditsInfo && (
+                      <span className="ml-1 rounded-full bg-violet-500/10 px-1.5 py-0.2 text-[9px] font-semibold text-violet-700 dark:text-violet-300">
+                        {creditsInfo.creditsRemaining} credits
+                      </span>
+                    )}
                   </p>
                   <p className="truncate text-[10px] text-muted-foreground">Your ERP assistant</p>
                 </div>
@@ -1649,18 +1769,35 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
                       >
                         <Mic className="h-4 w-4" />
                       </Button>
-                      <Button
-                        onClick={() => sendMessage()}
-                        disabled={!input.trim() || isLoading}
-                        size="icon"
-                        aria-label="Send message"
-                        className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 shadow-sm hover:from-violet-700 hover:to-indigo-700"
-                      >
-                        {isLoading
-                          ? <Loader2 className="h-4 w-4 animate-spin text-white" />
-                          : <Send className="h-4 w-4 text-white" />
-                        }
-                      </Button>
+                      {isLoading ? (
+                        <Button
+                          type="button"
+                          onClick={() => {
+                            userAbortedRef.current = true
+                            streamAbortRef.current?.abort()
+                            streamAbortRef.current = null
+                            setStreamStatus(null)
+                            setIsLoading(false)
+                            setRobotMood("idle")
+                          }}
+                          size="icon"
+                          aria-label="Stop streaming"
+                          title="Stop response"
+                          className="h-9 w-9 shrink-0 rounded-full bg-rose-600 shadow-sm hover:bg-rose-700"
+                        >
+                          <Square className="h-3.5 w-3.5 fill-white text-white" />
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={() => sendMessage()}
+                          disabled={!input.trim()}
+                          size="icon"
+                          aria-label="Send message"
+                          className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 shadow-sm hover:from-violet-700 hover:to-indigo-700"
+                        >
+                          <Send className="h-4 w-4 text-white" />
+                        </Button>
+                      )}
                     </div>
                     <p className="mt-1.5 text-center text-[9px] text-muted-foreground/70">
                       AI responses may be inaccurate. Verify important information.

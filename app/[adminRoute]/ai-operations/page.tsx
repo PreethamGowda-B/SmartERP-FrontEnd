@@ -97,11 +97,14 @@ function safeDistance(dateStr: string): string {
 }
 
 export default function AIOperationsPage() {
-  const [activeTab, setActiveTab] = useState<'overview' | 'audit' | 'feedback'>('overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'audit' | 'feedback' | 'control'>('overview')
   const [stats, setStats] = useState<AIStats | null>(null)
   const [feedbackStats, setFeedbackStats] = useState<FeedbackStats | null>(null)
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
   const [feedbackList, setFeedbackList] = useState<any[]>([])
+  const [controlData, setControlData] = useState<any>(null)
+  const [planCreditsForm, setPlanCreditsForm] = useState<{ starter: number; professional: number; enterprise: number }>({ starter: 20, professional: 200, enterprise: 1000 })
+  const [savingConfig, setSavingConfig] = useState(false)
   const [loading, setLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
@@ -114,15 +117,26 @@ export default function AIOperationsPage() {
   const fetchData = useCallback(async (showRefreshing = false) => {
     if (showRefreshing) setIsRefreshing(true)
     try {
-      const [aiStatsRes, fbStatsRes, logsRes, fbRes] = await Promise.all([
+      const [aiStatsRes, fbStatsRes, logsRes, fbRes, ctrlRes] = await Promise.all([
         apiClient<AIStats>("/api/ai/stats").catch(() => null),
         apiClient<FeedbackStats>("/api/feedback/stats").catch(() => null),
         apiClient<{ logs?: AuditLog[]; auditLogs?: AuditLog[] }>("/api/ai/audit-logs?limit=100").catch(() => ({ logs: [] })),
-        apiClient<any[]>("/api/v1/feedback").catch(() => [])
+        apiClient<any[]>("/api/v1/feedback").catch(() => []),
+        apiClient<any>("/api/ai/admin/control").catch(() => null),
       ])
 
       if (aiStatsRes) setStats(aiStatsRes)
       if (fbStatsRes) setFeedbackStats(fbStatsRes)
+      if (ctrlRes) {
+        setControlData(ctrlRes)
+        if (ctrlRes?.config?.planCredits) {
+          setPlanCreditsForm({
+            starter: Number(ctrlRes.config.planCredits.starter ?? 20),
+            professional: Number(ctrlRes.config.planCredits.professional ?? 200),
+            enterprise: Number(ctrlRes.config.planCredits.enterprise ?? 1000),
+          })
+        }
+      }
       const logsArray = Array.isArray(logsRes) ? logsRes : (logsRes as any)?.logs || (logsRes as any)?.auditLogs || []
       setAuditLogs(logsArray)
       setFeedbackList(Array.isArray(fbRes) ? fbRes : [])
@@ -210,6 +224,16 @@ export default function AIOperationsPage() {
             }`}
           >
             Feedback Tickets ({feedbackStats?.openTickets ?? 0})
+          </button>
+          <button
+            onClick={() => setActiveTab('control')}
+            className={`px-4 py-2 rounded-lg transition-all ${
+              activeTab === 'control'
+                ? "bg-white text-slate-900 shadow-2xs font-bold"
+                : "text-slate-500 hover:text-slate-900"
+            }`}
+          >
+            Control &amp; Config
           </button>
         </div>
 
@@ -631,6 +655,107 @@ export default function AIOperationsPage() {
             </div>
           )}
         </AnimatePresence>
+
+        {/* ── Tab 4: Control & Config ─────────────────────────────────────────── */}
+        {activeTab === 'control' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {["groq", "gemini"].map((prov) => {
+                const configured = Boolean(controlData?.providers?.configured?.[prov])
+                const runtime = controlData?.providers?.runtime?.[prov]
+                return (
+                  <div key={prov} className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold uppercase tracking-wide text-slate-900">{prov} Provider</span>
+                      <Badge variant="outline" className={configured ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-500 border-slate-200"}>
+                        {configured ? "Configured" : "Not Configured"}
+                      </Badge>
+                    </div>
+                    <div className="text-xs text-slate-500 flex flex-wrap gap-4">
+                      <span>Circuit: <strong className="text-slate-800">{runtime?.circuit || "closed"}</strong></span>
+                      <span>Avg Latency: <strong className="text-slate-800">{runtime?.avgLatencyMs ? `${runtime.avgLatencyMs}ms` : "—"}</strong></span>
+                      <span>Failures: <strong className="text-slate-800">{runtime?.totalFailures ?? 0}</strong></span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Monthly Plan AI Credits</h3>
+                  <p className="text-xs text-slate-500">Configure monthly credit allocations per subscription tier</p>
+                </div>
+                <Button
+                  size="sm"
+                  disabled={savingConfig}
+                  onClick={async () => {
+                    setSavingConfig(true)
+                    try {
+                      await apiClient("/api/ai/admin/control", {
+                        method: "PATCH",
+                        body: JSON.stringify({ planCredits: planCreditsForm }),
+                      })
+                      toast.success("AI credit limits updated")
+                      fetchData(true)
+                    } catch (err: any) {
+                      toast.error(err?.message || "Failed to save AI config")
+                    } finally {
+                      setSavingConfig(false)
+                    }
+                  }}
+                >
+                  {savingConfig ? "Saving..." : "Save Credits"}
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {(["starter", "professional", "enterprise"] as const).map((tier) => (
+                  <div key={tier} className="space-y-1">
+                    <label className="text-xs font-semibold capitalize text-slate-600">{tier === "starter" ? "Free (Starter)" : tier === "professional" ? "Basic (Professional)" : "Pro (Enterprise)"}</label>
+                    <Input
+                      type="number"
+                      min={0}
+                      value={planCreditsForm[tier]}
+                      onChange={(e) => setPlanCreditsForm((prev) => ({ ...prev, [tier]: Number(e.target.value) || 0 }))}
+                      className="h-9 text-sm bg-slate-50 border-slate-200"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {Array.isArray(controlData?.models) && controlData.models.length > 0 && (
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">Registered AI Models</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-500 text-left">
+                        <th className="py-2 pr-4">Alias</th>
+                        <th className="py-2 pr-4">Model ID</th>
+                        <th className="py-2 pr-4">Provider</th>
+                        <th className="py-2 pr-4">Context</th>
+                        <th className="py-2">Capabilities</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {controlData.models.map((m: any) => (
+                        <tr key={m.alias} className="border-b border-slate-100 last:border-0">
+                          <td className="py-2 pr-4 font-semibold text-slate-800">{m.alias}</td>
+                          <td className="py-2 pr-4 font-mono text-slate-600">{m.modelId}</td>
+                          <td className="py-2 pr-4 uppercase text-slate-600">{m.provider}</td>
+                          <td className="py-2 pr-4 text-slate-600">{Number(m.contextWindow || 0).toLocaleString()}</td>
+                          <td className="py-2 text-slate-500">{Array.isArray(m.capabilities) ? m.capabilities.join(", ") : ""}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </AdminLayout>
   )
