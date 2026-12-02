@@ -268,32 +268,69 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
               playEnterpriseChime()
             }
 
-            // 3. Clean White Sonner Toast with Direct Action Link
+            // 3. Clean White Sonner Toast with Direct Action Link for all notification types
             const actionData = notification.data || {}
             const jobId = actionData.job_id || actionData.jobId || notification.job_id || (notification.type === "job" ? notification.id : null)
+            const resolveDestination = () => {
+              const role = String(userRef.current?.role || "").toLowerCase()
+              if (actionData.url && typeof actionData.url === "string") return actionData.url
+              const type = String(notification.type || "").toLowerCase()
+              const title = String(notification.title || "").toLowerCase()
+              if (type === "chat_message" || type === "message") {
+                if (role === "employee") return jobId ? `/employee/messages?tab=jobs&jobId=${encodeURIComponent(jobId)}` : "/employee/messages"
+                if (role === "customer") return jobId ? `/customer/job/${encodeURIComponent(jobId)}` : "/customer/messages"
+                return jobId ? `/owner/messages?tab=jobs&jobId=${encodeURIComponent(jobId)}` : "/owner/messages"
+              }
+              if (type === "job" || jobId) {
+                if (role === "employee") return "/employee/jobs"
+                if (role === "customer") return `/customer/job/${encodeURIComponent(jobId)}`
+                return jobId ? `/owner/jobs/${encodeURIComponent(jobId)}` : "/owner/jobs"
+              }
+              if (type.includes("material") || title.includes("material")) {
+                return role === "employee" ? "/employee/materials" : "/owner/inventory"
+              }
+              if (type.includes("inventory") || type.includes("stock") || title.includes("stock")) {
+                return role === "employee" ? "/employee/materials" : "/owner/inventory"
+              }
+              if (type.includes("payroll") || type.includes("salary") || title.includes("payroll")) {
+                return role === "employee" ? "/employee/payroll" : "/owner/payroll"
+              }
+              if (type.includes("leave") || type.includes("hr") || title.includes("leave")) {
+                return role === "employee" ? "/employee/hr-hub" : role === "hr" ? "/hr" : "/owner/hr"
+              }
+              if (type.includes("attendance") || type.includes("clock") || title.includes("attendance")) {
+                return role === "employee" ? "/employee/time-tracking" : "/owner/attendance"
+              }
+              if (type.includes("invoice") || type.includes("payment") || title.includes("invoice") || title.includes("payment")) {
+                return role === "customer" ? "/customer/invoices" : "/owner/invoices"
+              }
+              if (type.includes("warranty") || title.includes("warranty")) {
+                return role === "employee" ? "/employee/machines" : "/owner/warranty"
+              }
+              if (type.includes("machine") || title.includes("machine")) {
+                return role === "employee" ? "/employee/machines" : "/owner/machines"
+              }
+              if (type.includes("production") || type.includes("dispatch") || title.includes("production")) {
+                return role === "employee" ? "/employee/production" : "/owner/production"
+              }
+              if (type.includes("employee") || title.includes("employee")) {
+                return role === "employee" ? "/employee" : "/owner/employees"
+              }
+              if (type.includes("support") || type.includes("ticket")) {
+                return role === "employee" ? "/employee/settings" : "/owner/settings?tab=support"
+              }
+              return role === "employee" ? "/employee" : role === "hr" ? "/hr" : role === "customer" ? "/customer/dashboard" : "/owner"
+            }
+
             toast(notification.title || "New Notification", {
               description: notification.message || "",
               duration: 6000,
-              action: jobId
-                ? {
-                    label: "View",
-                    onClick: () => {
-                      const role = String(userRef.current?.role || "").toLowerCase()
-                      const destination = notification.type === "chat_message"
-                        ? role === "employee"
-                          ? `/employee/messages?tab=jobs&jobId=${encodeURIComponent(jobId)}`
-                          : role === "customer"
-                            ? `/customer/job/${encodeURIComponent(jobId)}`
-                            : `/owner/jobs/${encodeURIComponent(jobId)}`
-                        : role === "employee"
-                          ? actionData.url || "/employee/jobs"
-                          : role === "customer"
-                            ? actionData.url || `/customer/job/${encodeURIComponent(jobId)}`
-                            : actionData.url || `/owner/jobs/${encodeURIComponent(jobId)}`
-                      routerRef.current.push(destination)
-                    },
-                  }
-                : undefined,
+              action: {
+                label: "View",
+                onClick: () => {
+                  routerRef.current.push(resolveDestination())
+                },
+              },
             })
           }
         } catch (error) {

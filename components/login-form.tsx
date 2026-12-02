@@ -202,11 +202,11 @@ export function LoginForm() {
           if (isSuperAdmin) {
             router.replace("/superadmin")
           } else if (user.role === "owner") {
-            router.push("/owner")
+            router.replace("/owner")
           } else if (user.role === "hr") {
-            router.push("/hr")
+            router.replace("/hr")
           } else {
-            router.push("/employee")
+            router.replace("/employee")
           }
         } else {
           // If signIn returned null but didn't throw, it might have handled a redirect (suspension)
@@ -234,12 +234,13 @@ export function LoginForm() {
         // Save pending signup data, send OTP, show modal
         pendingSignupRef.current = userData
 
-        // Check if email is already registered before sending OTP
+        // Check if email is already registered before sending OTP (bounded 2.5s timeout so slow networks never stall signup)
         try {
           const checkRes = await fetch(`${getApiOrigin()}/api/auth/check-email`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email }),
+            signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(2500) : undefined,
           })
           if (checkRes.ok) {
             const checkData = await checkRes.json()
@@ -432,7 +433,7 @@ export function LoginForm() {
                 {mode === "login" ? "Welcome back" : "Create an account"}
               </h1>
               <p className="text-[0.875rem] text-slate-500 font-medium">
-                {mode === "login" ? "Sign in to your workspace" : "Create an account to activate the ₹1, 30-day trial"}
+                {mode === "login" ? "Sign in to your workspace" : "Create an account to start your 30-day trial"}
               </p>
             </div>
 

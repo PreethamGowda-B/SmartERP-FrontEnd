@@ -35,7 +35,10 @@ import {
   Sparkles,
   Factory,
   Search,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react"
+import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse"
 
 export interface NavLeafItem {
   name: string
@@ -109,6 +112,7 @@ const allHrefs = navCategories.flatMap((cat) =>
 
 export function EmployeeSidebar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const { isCollapsed, toggleCollapsed } = useSidebarCollapse()
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     "Service Operations": true,
   })
@@ -150,10 +154,25 @@ export function EmployeeSidebar() {
         </Button>
       </div>
 
+      {/* Desktop Expand Button (when sidebar is hidden) */}
+      {isCollapsed && (
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={toggleCollapsed}
+          title="Show Sidebar"
+          aria-label="Show navigation sidebar"
+          className="hidden lg:flex fixed top-3.5 left-3.5 z-50 h-9 w-9 rounded-xl bg-card/95 backdrop-blur border-border shadow-md hover:bg-accent"
+        >
+          <PanelLeftOpen className="h-4 w-4" />
+        </Button>
+      )}
+
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed inset-y-0 left-0 z-40 w-64 bg-card/95 backdrop-blur-md border-r border-border transform transition-transform duration-200 ease-in-out lg:translate-x-0 flex flex-col h-full",
+          "fixed inset-y-0 left-0 z-40 w-64 bg-card/95 backdrop-blur-md border-r border-border transform transition-transform duration-200 ease-in-out flex flex-col h-full",
+          isCollapsed ? "lg:-translate-x-full" : "lg:translate-x-0",
           isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full",
         )}
       >
@@ -178,6 +197,16 @@ export function EmployeeSidebar() {
           <div className="flex items-center gap-1">
             <NotificationCenterDrawer />
             <ThemeToggle compact />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleCollapsed}
+              title="Hide Sidebar"
+              aria-label="Hide navigation sidebar"
+              className="hidden lg:inline-flex h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </Button>
           </div>
         </div>
 

@@ -10,8 +10,9 @@ import {
   MessageSquarePlus, Bug, AlertTriangle, Lock, Zap,
   History, Plus, Trash2, Edit3, Search, Check, Brain, TrendingUp, Package,
   CalendarCheck, CreditCard, Users, FileSpreadsheet, BarChart3,
-  ShieldCheck, Clock, Mic, Cpu, Wrench, ShieldAlert, Square, ImagePlus
+  ShieldCheck, Clock, Mic, Cpu, Wrench, ShieldAlert, Square, ImagePlus, EyeOff
 } from "lucide-react"
+import { useAiVisibility } from "@/hooks/use-ai-visibility"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
@@ -359,6 +360,14 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
   const [showHistory, setShowHistory] = React.useState(false)
   const [showModelSelector, setShowModelSelector] = React.useState(false)
   const [isMultiAgent, setIsMultiAgent] = React.useState(false)
+  const { isAiEnabled, setAiEnabled } = useAiVisibility()
+  const [isBubbleDismissed, setIsBubbleDismissed] = React.useState(false)
+
+  React.useEffect(() => {
+    try {
+      setIsBubbleDismissed(localStorage.getItem("smarterp_ai_bubble_dismissed") === "true")
+    } catch {}
+  }, [])
 
   const { isPro, isBasic } = useSubscription()
 
@@ -1212,7 +1221,25 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
     <>
       {/* ── Floating Trigger Button ─────────────────────────────────────────── */}
       <AnimatePresence>
-        {!isOpen && (
+        {!isOpen && !isAiEnabled && (
+          <motion.button
+            key="smart-ai-edge-tab"
+            initial={reduceMotion ? false : { x: 24, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { x: 24, opacity: 0 }}
+            type="button"
+            onClick={() => {
+              setAiEnabled(true)
+              handleOpen()
+            }}
+            title="Show SmartERP AI Assistant"
+            aria-label="Show SmartERP AI assistant"
+            className="fixed right-0 bottom-24 z-40 flex h-11 w-9 items-center justify-center rounded-l-xl border border-r-0 border-violet-300/60 bg-gradient-to-b from-violet-600 to-indigo-600 text-white shadow-lg transition-all hover:w-11 hover:shadow-violet-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+          >
+            <Bot className="h-4 w-4" />
+          </motion.button>
+        )}
+        {!isOpen && isAiEnabled && (
           <motion.div
             initial={reduceMotion ? false : { scale: 0.82, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -1237,11 +1264,26 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
               <span className="pointer-events-none absolute bottom-2 left-1/2 h-3 w-12 -translate-x-1/2 rounded-full bg-violet-500/20 blur-md sm:bottom-3 sm:h-4 sm:w-16" />
               <SmartAIRobot mood={robotMood} size="lg" />
             </motion.button>
-            <div className="pointer-events-none absolute bottom-full right-1 mb-2 hidden w-[178px] rounded-2xl border border-violet-100 bg-white/95 px-3.5 py-2.5 text-left text-[12px] leading-snug text-slate-800 shadow-[0_10px_28px_rgba(38,35,91,.14)] backdrop-blur-sm sm:block dark:border-violet-300/15 dark:bg-slate-950/95 dark:text-slate-100">
-              <span className="font-semibold">Hi! Need help?</span>
-              <br />Ask me anything.
-              <span className="absolute -bottom-1.5 right-5 h-3 w-3 rotate-45 border-b border-r border-violet-100 bg-white/95 dark:border-violet-300/15 dark:bg-slate-950/95" />
-            </div>
+            {!isBubbleDismissed && (
+              <div className="pointer-events-auto absolute bottom-full right-1 mb-2 hidden w-[186px] rounded-2xl border border-violet-100 bg-white/95 px-3.5 py-2.5 pr-7 text-left text-[12px] leading-snug text-slate-800 shadow-[0_10px_28px_rgba(38,35,91,.14)] backdrop-blur-sm sm:block dark:border-violet-300/15 dark:bg-slate-950/95 dark:text-slate-100">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setIsBubbleDismissed(true)
+                    try { localStorage.setItem("smarterp_ai_bubble_dismissed", "true") } catch {}
+                  }}
+                  aria-label="Dismiss welcome message"
+                  title="Dismiss message"
+                  className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+                <span className="font-semibold">Hi! Need help?</span>
+                <br />Ask me anything.
+                <span className="pointer-events-none absolute -bottom-1.5 right-5 h-3 w-3 rotate-45 border-b border-r border-violet-100 bg-white/95 dark:border-violet-300/15 dark:bg-slate-950/95" />
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -1304,6 +1346,9 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
                     </Button>
                     <Button variant="ghost" size="icon" aria-label={isExpanded ? "Restore chat window size" : "Expand chat window"} title={isExpanded ? "Restore size" : "Expand"} className="hidden h-7 w-7 rounded-lg hover:bg-muted/60 sm:inline-flex" onClick={() => setIsExpanded(s => !s)}>
                       {isExpanded ? <Minimize2 className="h-3.5 w-3.5 text-muted-foreground" /> : <Maximize2 className="h-3.5 w-3.5 text-muted-foreground" />}
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label="Hide AI Assistant" title="Hide AI Assistant" className="h-7 w-7 rounded-lg hover:bg-muted/60" onClick={() => { setIsOpen(false); setAiEnabled(false) }}>
+                      <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
                   </>
                 )}

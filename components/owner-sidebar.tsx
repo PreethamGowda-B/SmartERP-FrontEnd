@@ -37,9 +37,12 @@ import {
   Layers,
   Factory,
   Search,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { NotificationCenterDrawer } from "@/components/notification-center-drawer"
+import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse"
 
 export interface NavLeafItem {
   name: string
@@ -208,6 +211,7 @@ const STORAGE_KEY_GROUPS = "smarterp_owner_sidebar_groups"
 
 export function OwnerSidebar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const { isCollapsed, toggleCollapsed } = useSidebarCollapse()
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     "Service Operations": true,
   })
@@ -303,11 +307,26 @@ export function OwnerSidebar() {
         </div>
       </div>
 
+      {/* Desktop Expand Button (when sidebar is hidden) */}
+      {isCollapsed && (
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={toggleCollapsed}
+          title="Show Sidebar"
+          aria-label="Show navigation sidebar"
+          className="hidden lg:flex fixed top-3 left-3 z-50 h-9 w-9 rounded-xl bg-card/95 backdrop-blur border-border shadow-md hover:bg-accent"
+        >
+          <PanelLeftOpen className="h-4 w-4" />
+        </Button>
+      )}
+
       {/* Sidebar */}
       <aside
         aria-label="Owner navigation sidebar"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 w-64 bg-card border-r border-border flex flex-col transform transition-transform duration-200 ease-in-out lg:translate-x-0 shadow-xs h-dvh overflow-hidden",
+          "fixed inset-y-0 left-0 z-40 w-64 bg-card border-r border-border flex flex-col transform transition-transform duration-200 ease-in-out shadow-xs h-dvh overflow-hidden",
+          isCollapsed ? "lg:-translate-x-full" : "lg:translate-x-0",
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -329,6 +348,16 @@ export function OwnerSidebar() {
           <div className="flex items-center gap-1 shrink-0">
             <NotificationCenterDrawer />
             <ThemeToggle compact />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleCollapsed}
+              title="Hide Sidebar"
+              aria-label="Hide navigation sidebar"
+              className="hidden lg:inline-flex h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </Button>
           </div>
         </div>
 

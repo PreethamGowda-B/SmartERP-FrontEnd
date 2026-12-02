@@ -319,7 +319,7 @@ export function LandingPage() {
               className="w-full sm:w-auto text-base font-bold px-8 py-6 bg-blue-600 hover:bg-blue-500 text-white shadow-xl shadow-blue-600/30 group cursor-pointer"
             >
               <Link href="/auth/login?mode=signup" prefetch={true}>
-                Start ₹1 Trial
+                Start Trial
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </Button>
@@ -434,7 +434,7 @@ export function LandingPage() {
                         onClick={() => router.push("/auth/login?mode=signup")}
                         className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs font-semibold"
                       >
-                        Start ₹1 Trial
+                        Start Trial
                       </Button>
                     </div>
                   </div>
@@ -672,7 +672,7 @@ export function LandingPage() {
                 className="text-sm font-bold px-8 py-6 bg-white hover:bg-slate-100 text-slate-900 shadow-xl cursor-pointer"
               >
                 <Link href="/auth/login?mode=signup" prefetch={true}>
-                  Start Your ₹1 Trial
+                  Start Your Trial
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>

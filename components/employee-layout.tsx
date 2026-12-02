@@ -2,15 +2,15 @@
 
 import type React from "react"
 
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
 import { EmployeeSidebar } from "@/components/employee-sidebar"
 import { useLoading } from "@/contexts/loading-context"
 import PageTransition from './page-transition'
-import DotsLoader from '@/components/dots-loader'
 import { useLocationTracking } from "@/hooks/useLocationTracking"
 import { useNotifications } from "@/contexts/notification-context"
+import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse"
 import { cn } from "@/lib/utils"
 
 interface EmployeeLayoutProps {
@@ -23,6 +23,7 @@ export function EmployeeLayout({ children }: EmployeeLayoutProps) {
   const { user, isLoading } = useAuth()
   const { isConnected } = useNotifications()
   const router = useRouter()
+  const { isCollapsed } = useSidebarCollapse()
 
   // ── Location tracking (runs on every employee page) ──────────────────────
   // Must be called at the top level to follow the Rules of Hooks
@@ -45,7 +46,7 @@ export function EmployeeLayout({ children }: EmployeeLayoutProps) {
     return (
       <div className="min-h-screen bg-background">
         <EmployeeSidebar />
-        <div className="lg:pl-64 flex flex-col min-h-screen">
+        <div className={cn("flex flex-col min-h-screen transition-[padding] duration-200", isCollapsed ? "lg:pl-0" : "lg:pl-64")}>
           <header className="h-16 border-b border-border/50 flex items-center justify-between px-8 bg-background/50 backdrop-blur-md sticky top-0 z-40">
             <div className="h-5 w-36 bg-muted/60 animate-pulse rounded-md" />
             <div className="h-8 w-24 bg-muted/60 animate-pulse rounded-md" />
@@ -63,16 +64,11 @@ export function EmployeeLayout({ children }: EmployeeLayoutProps) {
     return null
   }
 
-  // ── Location tracking (runs on every employee page) ──────────────────────
-  // Must be called at the top level to follow the Rules of Hooks
-  // useLocationTracking is also called once at the top
-  // ───────────────────────────────────────────────────────────────────────────
-
   return (
     <div className="min-h-screen bg-background">
       <EmployeeSidebar />
-      <div className="lg:pl-64 flex flex-col min-h-screen">
-        <header className="h-16 border-b border-border/50 flex items-center justify-between pl-16 pr-4 sm:px-8 bg-background/50 backdrop-blur-md sticky top-0 z-40">
+      <div className={cn("flex flex-col min-h-screen transition-[padding] duration-200", isCollapsed ? "lg:pl-0" : "lg:pl-64")}>
+        <header className={cn("h-16 border-b border-border/50 flex items-center justify-between pr-4 sm:px-8 bg-background/50 backdrop-blur-md sticky top-0 z-40", isCollapsed ? "pl-16 lg:pl-16" : "pl-16 sm:px-8")}>
           <div className="flex items-center gap-4">
              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/50 border border-border/50 shadow-inner">
               <div className={cn(

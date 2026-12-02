@@ -15,6 +15,7 @@ import { DashboardTrialBanner } from '@/components/dashboard-trial-banner'
 
 import { safeLocalStorage } from "@/lib/storage"
 import { cn } from "@/lib/utils"
+import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse"
 
 interface OwnerLayoutProps {
   children: React.ReactNode
@@ -27,6 +28,7 @@ const OWNER_ROLES = ["owner", "admin", "super_admin"]
 export function OwnerLayout({ children, noPadding = false }: OwnerLayoutProps) {
   const { user, isLoading } = useAuth()
   const router = useRouter()
+  const { isCollapsed } = useSidebarCollapse()
 
   useEffect(() => {
     if (!isLoading && (!user || !OWNER_ROLES.includes(user.role))) {
@@ -51,7 +53,7 @@ export function OwnerLayout({ children, noPadding = false }: OwnerLayoutProps) {
     return (
       <div className="min-h-screen bg-background">
         <OwnerSidebar />
-        <div className="lg:pl-64 flex flex-col min-h-screen">
+        <div className={cn("flex flex-col min-h-screen transition-[padding] duration-200", isCollapsed ? "lg:pl-0" : "lg:pl-64")}>
           <main className="flex-1 p-8 space-y-6">
             <div className="h-8 w-48 bg-muted/80 animate-pulse rounded-lg" />
             <div className="h-64 w-full bg-muted/40 animate-pulse rounded-xl" />
@@ -68,7 +70,7 @@ export function OwnerLayout({ children, noPadding = false }: OwnerLayoutProps) {
   return (
     <div className={cn("min-h-screen bg-background", noPadding && "h-dvh overflow-hidden flex flex-col")}>
       <OwnerSidebar />
-      <div className={cn("lg:pl-64 pt-14 lg:pt-0", noPadding && "flex-1 flex flex-col h-full min-h-0 overflow-hidden")}>
+      <div className={cn("pt-14 lg:pt-0 transition-[padding] duration-200", isCollapsed ? "lg:pl-0" : "lg:pl-64", noPadding && "flex-1 flex flex-col h-full min-h-0 overflow-hidden")}>
         <DashboardTrialBanner />
         <MainContent noPadding={noPadding}>{children}</MainContent>
       </div>

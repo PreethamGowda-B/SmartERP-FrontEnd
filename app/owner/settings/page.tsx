@@ -18,6 +18,8 @@ import { Building2, User, Bell, Shield, Globe, SettingsIcon, Copy, Check, Users,
 import { cn } from "@/lib/utils"
 import { OwnerLayout } from "@/components/owner-layout"
 import { DangerZoneAccountDeletion } from "@/components/danger-zone-account-deletion"
+import { ActiveSessionsCard } from "@/components/auth/ActiveSessionsCard"
+import { useAiVisibility } from "@/hooks/use-ai-visibility"
 import { BillingView } from "@/components/billing-view"
 import { SupportView } from "@/components/support-view"
 import Link from "next/link"
@@ -57,6 +59,7 @@ function SettingsContent() {
 
   const { user } = useAuth()
   const { toast } = useToast()
+  const { isAiEnabled, setAiEnabled } = useAiVisibility()
 
   // ── Profile ──────────────────────────────────────────────────────────────
   const [profile, setProfile] = useState({ name: user?.name || "", phone: "" })
@@ -831,6 +834,32 @@ function SettingsContent() {
               </div>
             </CardContent>
           </Card>
+
+          {/* ── AI Assistant Visibility ── */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Sparkles className="h-4 w-4 text-violet-500" />
+                SmartERP AI Assistant
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium">Show Floating AI Assistant</p>
+                <p className="text-xs text-muted-foreground">
+                  Turn off to hide the floating AI robot. When hidden, a compact side tab remains on the right edge to reopen it anytime.
+                </p>
+              </div>
+              <Switch
+                checked={isAiEnabled}
+                onCheckedChange={setAiEnabled}
+                aria-label="Toggle SmartERP AI Assistant"
+              />
+            </CardContent>
+          </Card>
+
+          {/* ── Active Sessions Management ── */}
+          <ActiveSessionsCard />
 
           {/* ── Danger Zone: Permanent Account Deletion ── */}
           <DangerZoneAccountDeletion

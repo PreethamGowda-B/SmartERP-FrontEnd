@@ -130,7 +130,7 @@ export function TrialWelcomeModal({ onConfirm }: { onConfirm?: () => void }) {
                 onClick={handleGoToBilling}
                 className="w-full sm:w-auto bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white border-0 shadow-lg shadow-purple-500/25 transition-all"
             >
-              {trialEligible ? "Review ₹1 trial" : "View Plans & Billing"}
+              {trialEligible ? "Review trial" : "View Plans & Billing"}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </DialogFooter>
