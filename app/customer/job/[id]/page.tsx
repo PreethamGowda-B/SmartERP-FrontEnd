@@ -395,7 +395,7 @@ export default function JobDetailPage() {
     <div className="min-h-screen bg-gray-50">
       <CustomerNavbar />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-5">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Back */}
         <button
           onClick={() => router.push('/customer/dashboard')}
@@ -501,9 +501,9 @@ export default function JobDetailPage() {
         </motion.div>
 
         {/* ── Two-column layout ────────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {/* Left column — 2/3 width */}
-          <div className="lg:col-span-2 space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left column — 7/12 width */}
+          <div className="lg:col-span-7 space-y-5">
             {/* Activity Timeline */}
             <motion.div
               variants={fadeUp} initial="hidden" animate="visible" custom={1}
@@ -720,8 +720,8 @@ export default function JobDetailPage() {
             )}
           </div>
 
-          {/* Right column — 1/3 width */}
-          <div className="space-y-5">
+          {/* Right column — 5/12 width */}
+          <div className="lg:col-span-5 space-y-5">
             {/* SLA Status card */}
             <motion.div
               variants={fadeUp} initial="hidden" animate="visible" custom={1}

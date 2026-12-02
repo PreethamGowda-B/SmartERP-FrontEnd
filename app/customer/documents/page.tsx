@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CustomerNavbar } from '@/components/customer/layout/CustomerNavbar';
 import customerApi from '@/lib/customerApi';
+import { getApiOrigin } from '@/lib/api-environment.mjs';
 import { Download, FileCheck2, FileText, Search } from 'lucide-react';
 
 type CustomerDocument = {
@@ -48,7 +49,7 @@ export default function CustomerDocumentCenterPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <CustomerNavbar />
-      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
+      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
         <header className="flex flex-col gap-4 border-b border-gray-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[.11em] text-emerald-700"><FileText size={15} />Customer files</div>
@@ -76,9 +77,12 @@ export default function CustomerDocumentCenterPage() {
           <ul className="space-y-3">{filteredDocuments.map((doc) => {
             const name = doc.name || doc.title || 'Customer document';
             const category = doc.category || doc.document_type || 'Document';
+            const rawUrl = doc.file_url || '';
+            const resolvedUrl = rawUrl.startsWith('/api/') ? `${getApiOrigin()}${rawUrl}` : rawUrl;
+            const isInternalPage = rawUrl.startsWith('/customer/');
             return <li key={`${category}-${doc.id}`} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_18px_rgba(28,46,83,.035)] sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex min-w-0 items-center gap-3.5"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"><FileCheck2 size={19} /></span><span className="min-w-0"><span className="block break-words text-sm font-bold text-slate-900 dark:text-white">{name}</span><span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"><span>{category}</span>{doc.created_at && <><span aria-hidden="true">·</span><time dateTime={doc.created_at}>{new Date(doc.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}</time></>}</span></span></div>
-              {doc.file_url ? <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"><Download size={15} />Open document</a> : <span className="px-1 text-xs text-slate-400">File not available</span>}
+              {resolvedUrl ? <a href={resolvedUrl} target={isInternalPage ? undefined : '_blank'} rel={isInternalPage ? undefined : 'noopener noreferrer'} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"><Download size={15} />Open document</a> : <span className="px-1 text-xs text-slate-400">File not available</span>}
             </li>;
           })}</ul>
         )}

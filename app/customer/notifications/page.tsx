@@ -100,7 +100,7 @@ export default function CustomerNotificationsPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <CustomerNavbar />
-        <main className="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-3">
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-3">
           {[1, 2, 3].map(i => (
             <div key={i} className="h-20 bg-white rounded-xl border border-gray-200 animate-pulse" />
           ))}
@@ -124,7 +124,7 @@ export default function CustomerNotificationsPage() {
     <div className="min-h-screen bg-gray-50">
       <CustomerNavbar />
 
-      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">

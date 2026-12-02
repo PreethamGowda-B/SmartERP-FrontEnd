@@ -252,14 +252,6 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
 
           {/* Page Content Body */}
           <main className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent relative">
-            {isNavigating && (
-              <div className="absolute inset-0 z-20 bg-slate-50/75 backdrop-blur-[1px] flex items-center justify-center">
-                <div className="flex items-center gap-2.5 rounded-2xl bg-white border border-slate-200 px-4 py-2.5 shadow-md text-xs font-semibold text-slate-700">
-                  <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
-                  <span>Loading section...</span>
-                </div>
-              </div>
-            )}
             <motion.div
               key={pathname}
               initial={{ opacity: 0, y: 8 }}

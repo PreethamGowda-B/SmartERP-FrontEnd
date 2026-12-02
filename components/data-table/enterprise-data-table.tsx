@@ -72,6 +72,46 @@ export function EnterpriseDataTable<TData>({
   const [density, setDensity] = React.useState<TableDensity>(initialDensity)
   const [currentPage, setCurrentPage] = React.useState(1)
   const [pageSize, setPageSize] = React.useState(initialPageSize)
+  const topScrollRef = React.useRef<HTMLDivElement>(null)
+  const tableScrollRef = React.useRef<HTMLDivElement>(null)
+  const [tableScrollWidth, setTableScrollWidth] = React.useState(0)
+  const [hasHorizontalOverflow, setHasHorizontalOverflow] = React.useState(false)
+  const syncingScrollRef = React.useRef(false)
+
+  React.useEffect(() => {
+    const el = tableScrollRef.current
+    if (!el) return
+    const updateOverflow = () => {
+      setTableScrollWidth(el.scrollWidth)
+      setHasHorizontalOverflow(el.scrollWidth > el.clientWidth + 1)
+    }
+    updateOverflow()
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateOverflow) : null
+    observer?.observe(el)
+    window.addEventListener("resize", updateOverflow)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener("resize", updateOverflow)
+    }
+  }, [data, columns, density, pageSize, currentPage])
+
+  const handleTopScroll = () => {
+    if (syncingScrollRef.current) return
+    syncingScrollRef.current = true
+    if (tableScrollRef.current && topScrollRef.current) {
+      tableScrollRef.current.scrollLeft = topScrollRef.current.scrollLeft
+    }
+    requestAnimationFrame(() => { syncingScrollRef.current = false })
+  }
+
+  const handleTableScroll = () => {
+    if (syncingScrollRef.current) return
+    syncingScrollRef.current = true
+    if (topScrollRef.current && tableScrollRef.current) {
+      topScrollRef.current.scrollLeft = tableScrollRef.current.scrollLeft
+    }
+    requestAnimationFrame(() => { syncingScrollRef.current = false })
+  }
 
   // 1. Column Management Hook
   const { visibleColumnIds, activeColumns, handleToggleColumn, handleResetColumns } =
@@ -179,7 +219,17 @@ export function EnterpriseDataTable<TData>({
 
       {/* Main Table Container */}
       <div className="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
-        <div className="relative w-full overflow-x-auto">
+        {hasHorizontalOverflow && (
+          <div
+            ref={topScrollRef}
+            onScroll={handleTopScroll}
+            className="w-full overflow-x-auto border-b border-border/50 bg-muted/30"
+            aria-label="Horizontal table scroll"
+          >
+            <div style={{ width: tableScrollWidth, height: 10 }} />
+          </div>
+        )}
+        <div ref={tableScrollRef} onScroll={handleTableScroll} className="relative w-full overflow-x-auto">
           <Table className="w-full caption-bottom">
             <TableHeader className={cn("bg-muted/50", stickyHeader && "sticky top-0 z-10")}>
               <TableRow className="hover:bg-transparent border-border/70">

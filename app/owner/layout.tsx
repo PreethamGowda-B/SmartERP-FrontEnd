@@ -1,6 +1,5 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { EnterpriseSearchModal } from "@/components/enterprise-search-modal"
 
 export const metadata: Metadata = {
   title: "Owner Portal - SmartERP",
@@ -15,10 +14,5 @@ export default function OwnerLayoutWrapper({
 }: {
   children: React.ReactNode
 }) {
-  return (
-    <>
-      {children}
-      <EnterpriseSearchModal />
-    </>
-  )
+  return <>{children}</>
 }

@@ -162,48 +162,46 @@ export default function OwnerJobDetailPage() {
     <OwnerLayout>
       <div className="space-y-6">
         {/* Navigation Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => router.push("/owner/jobs")}
-              className="h-9 px-3 text-xs font-bold rounded-xl gap-1.5"
-            >
-              <ArrowLeft className="h-4 w-4" /> Back to Jobs
-            </Button>
-            <div>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="font-mono text-xs uppercase">
-                  #{String(jobId).substring(0, 8)}
+        <div className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card p-5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => router.push("/owner/jobs")}
+                className="h-8 px-2.5 text-xs font-semibold rounded-lg gap-1.5"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Back to Jobs
+              </Button>
+              <Badge variant="outline" className="font-mono text-xs uppercase">
+                #{String(jobId).substring(0, 8)}
+              </Badge>
+              <Badge
+                className={
+                  status === "completed"
+                    ? "bg-emerald-500 text-white"
+                    : status === "in_progress"
+                    ? "bg-blue-500 text-white"
+                    : "bg-amber-500 text-white"
+                }
+              >
+                {status.toUpperCase().replace("_", " ")}
+              </Badge>
+              {priority === "urgent" || priority === "high" ? (
+                <Badge variant="destructive" className="uppercase text-[10px]">
+                  {priority}
                 </Badge>
-                <Badge
-                  className={
-                    status === "completed"
-                      ? "bg-emerald-500 text-white"
-                      : status === "in_progress"
-                      ? "bg-blue-500 text-white"
-                      : "bg-amber-500 text-white"
-                  }
-                >
-                  {status.toUpperCase().replace("_", " ")}
+              ) : (
+                <Badge variant="secondary" className="uppercase text-[10px]">
+                  {priority}
                 </Badge>
-                {priority === "urgent" || priority === "high" ? (
-                  <Badge variant="destructive" className="uppercase text-[10px]">
-                    {priority}
-                  </Badge>
-                ) : (
-                  <Badge variant="secondary" className="uppercase text-[10px]">
-                    {priority}
-                  </Badge>
-                )}
-              </div>
-              <h1 className="text-2xl font-black tracking-tight text-foreground mt-0.5">{job?.title || "Untitled Job"}</h1>
+              )}
             </div>
+            <h1 className="text-2xl font-black tracking-tight text-foreground truncate">{job?.title || "Untitled Job"}</h1>
           </div>
 
           {/* Action Operations */}
-          <div className="flex items-center gap-2 flex-wrap self-start sm:self-center">
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
             <Button
               variant="outline"
               size="sm"
