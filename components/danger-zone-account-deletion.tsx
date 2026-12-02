@@ -139,24 +139,6 @@ export function DangerZoneAccountDeletion({
     setOtpError("")
 
     try {
-      // If user provided a new password along with OTP, first set their password
-      if (authMode === "otp" && otpCode.trim() && newPassword.trim()) {
-        const resetRes = await apiClient("/api/auth/reset-password", {
-          method: "POST",
-          body: JSON.stringify({
-            email: activeEmail,
-            otp: otpCode.trim(),
-            new_password: newPassword.trim()
-          })
-        })
-        if (resetRes.ok || resetRes.success) {
-          toast({
-            title: "Password Set Successfully",
-            description: "Your account password has been updated and verified."
-          })
-        }
-      }
-
       const payload: any = {
         reason: reason.trim() || undefined
       }
@@ -429,22 +411,6 @@ export function DangerZoneAccountDeletion({
                       />
                       <p className="text-[11px] text-muted-foreground">
                         Sent to <span className="font-mono font-medium">{activeEmail}</span>
-                      </p>
-                    </div>
-
-                    <div className="space-y-1.5 pt-1 border-t border-slate-200 dark:border-slate-800">
-                      <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Set / Reset Account Password <span className="text-slate-400 font-normal">(Optional)</span>
-                      </Label>
-                      <Input
-                        type="password"
-                        placeholder="New password (min 6 characters)"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        className="text-xs h-9"
-                      />
-                      <p className="text-[10px] text-muted-foreground">
-                        Optional: Set a permanent password for your Google account to use for future logins.
                       </p>
                     </div>
                   </div>

@@ -75,6 +75,8 @@ export default function AdminCompanies() {
   const [filterPlan, setFilterPlan] = useState("all")
   const [selectedCompanyId, setSelectedCompanyId] = useState<number | null>(null)
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Company | null>(null)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
 
   const fetchCompanies = useCallback(async (showRefreshing = false) => {
     if (showRefreshing) setIsRefreshing(true)
@@ -115,6 +117,24 @@ export default function AdminCompanies() {
     }
   }
 
+  const handleDeleteCompany = async () => {
+    if (!deleteTarget) return
+    setDeletingId(deleteTarget.id)
+    try {
+      const res = await apiClient<{ success?: boolean; message?: string }>(`/api/admin/companies/${deleteTarget.id}`, {
+        method: "DELETE",
+      })
+      setCompanies(prev => prev.filter(c => c.id !== deleteTarget.id))
+      if (selectedCompanyId === deleteTarget.id) setSelectedCompanyId(null)
+      toast.success(res?.message || `${deleteTarget.company_name} has been deleted`)
+      setDeleteTarget(null)
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to delete company")
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
   const filteredCompanies = (Array.isArray(companies) ? companies : []).filter(c => {
     const matchesSearch = 
       (c.company_name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -139,7 +159,7 @@ export default function AdminCompanies() {
               Company Registry
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-              Multi-tenant organization directory, resource quotas, and access control. Suspend or restore companies; permanent deletion is disabled pending retention review.
+              Multi-tenant organization directory, resource quotas, and access control. Suspend, restore, or delete company accounts.
             </p>
           </div>
 
@@ -335,10 +355,11 @@ export default function AdminCompanies() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              disabled
-                              className="h-8 w-8 text-slate-300 rounded-lg"
-                              title="Permanent deletion is disabled pending data-retention review"
-                              aria-label="Permanent deletion disabled pending retention review"
+                              disabled={isLoadingThis || deletingId === c.id}
+                              onClick={() => setDeleteTarget(c)}
+                              className="h-8 w-8 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg"
+                              title={`Delete ${c.company_name}`}
+                              aria-label={`Delete ${c.company_name}`}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -359,6 +380,49 @@ export default function AdminCompanies() {
           isOpen={Boolean(selectedCompanyId)}
           onClose={() => setSelectedCompanyId(null)}
         />
+
+        {/* ── Delete Company Confirmation Modal ──────────────────────────────── */}
+        {deleteTarget && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4" onClick={() => deletingId === null && setDeleteTarget(null)}>
+            <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start gap-3">
+                <div className="h-10 w-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                  <Trash2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Delete Company Account</h3>
+                  <p className="text-xs text-slate-600 mt-1">
+                    Are you sure you want to delete <strong className="text-slate-900">{deleteTarget.company_name}</strong> ({deleteTarget.company_id})?
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3 leading-relaxed">
+                This will deactivate the company, revoke all active sessions, and anonymize all associated user accounts ({deleteTarget.owner_email || "owner"}). Statutory audit/invoice records remain preserved.
+              </p>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={deletingId === deleteTarget.id}
+                  onClick={() => setDeleteTarget(null)}
+                  className="rounded-xl text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={deletingId === deleteTarget.id}
+                  onClick={handleDeleteCompany}
+                  className="rounded-xl text-xs gap-1.5"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {deletingId === deleteTarget.id ? "Deleting..." : "Delete Company"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </AdminLayout>
   )
