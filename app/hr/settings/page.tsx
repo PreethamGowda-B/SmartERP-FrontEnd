@@ -8,15 +8,18 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { useAuth } from "@/contexts/auth-context"
-import { User, Bell, Shield, Loader2, Eye, EyeOff, Building2 } from "lucide-react"
+import { User, Bell, Shield, Loader2, Eye, EyeOff, Building2, Sparkles } from "lucide-react"
 import { HRLayout } from "@/components/hr-layout"
 import { DangerZoneAccountDeletion } from "@/components/danger-zone-account-deletion"
+import { ActiveSessionsCard } from "@/components/auth/ActiveSessionsCard"
+import { useAiVisibility } from "@/hooks/use-ai-visibility"
 import { apiClient } from "@/lib/apiClient"
 import { logger } from "@/lib/logger"
 
 export default function HRSettingsPage() {
   const { user } = useAuth()
   const { toast } = useToast()
+  const { isAiEnabled, setAiEnabled } = useAiVisibility()
 
   const [profile, setProfile] = useState({ name: user?.name || "", phone: "" })
   const [savingProfile, setSavingProfile] = useState(false)
@@ -233,6 +236,32 @@ export default function HRSettingsPage() {
               </Button>
             </CardContent>
           </Card>
+
+          {/* AI Assistant Visibility */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Sparkles className="h-4 w-4 text-violet-500" />
+                SmartERP AI Assistant
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium">Show Floating AI Assistant</p>
+                <p className="text-xs text-muted-foreground">
+                  Turn off to hide the floating AI robot. When hidden, a compact side tab remains on the right edge to reopen it anytime.
+                </p>
+              </div>
+              <Switch
+                checked={isAiEnabled}
+                onCheckedChange={setAiEnabled}
+                aria-label="Toggle SmartERP AI Assistant"
+              />
+            </CardContent>
+          </Card>
+
+          {/* Active Sessions */}
+          <ActiveSessionsCard />
 
           {/* Danger Zone */}
           <DangerZoneAccountDeletion

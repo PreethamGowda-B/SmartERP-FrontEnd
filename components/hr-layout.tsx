@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { HRSidebar } from "@/components/hr-sidebar"
 import { useLoading } from "@/contexts/loading-context"
 import PageTransition from './page-transition'
-import DotsLoader from '@/components/dots-loader'
+import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse"
 import { cn } from "@/lib/utils"
 
 interface HRLayoutProps {
@@ -19,6 +19,7 @@ interface HRLayoutProps {
 export function HRLayout({ children, noPadding = false }: HRLayoutProps) {
   const { user, isLoading } = useAuth()
   const router = useRouter()
+  const { isCollapsed } = useSidebarCollapse()
 
   useEffect(() => {
     if (!isLoading && (!user || (user.role !== "hr" && user.role !== "owner"))) {
@@ -28,9 +29,9 @@ export function HRLayout({ children, noPadding = false }: HRLayoutProps) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background overflow-x-hidden">
         <HRSidebar />
-        <div className="lg:pl-64 flex flex-col min-h-screen">
+        <div className={cn("flex flex-col min-h-screen transition-[padding] duration-300", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
           <main className="flex-1 p-8 space-y-6">
             <div className="h-8 w-48 bg-muted/80 animate-pulse rounded-lg" />
             <div className="h-64 w-full bg-muted/40 animate-pulse rounded-xl" />
@@ -45,9 +46,9 @@ export function HRLayout({ children, noPadding = false }: HRLayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-x-hidden">
       <HRSidebar />
-      <div className="lg:pl-64 pt-14 lg:pt-0 flex flex-col h-screen overflow-hidden">
+      <div className={cn("pt-14 lg:pt-0 flex flex-col h-screen overflow-hidden min-w-0 w-full transition-[padding] duration-300", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
         <MainContent noPadding={noPadding}>{children}</MainContent>
       </div>
 
@@ -63,7 +64,7 @@ function MainContent({ children, noPadding = false }: { children: React.ReactNod
       className={cn(
         noPadding
           ? "flex-1 min-h-0 flex flex-col overflow-hidden transition-opacity duration-150 ease-out"
-          : "flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 pb-24 sm:pb-28 transition-opacity duration-150 ease-out",
+          : "flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-6 pb-24 sm:pb-28 transition-opacity duration-150 ease-out",
         isActivelyLoading ? "opacity-50" : "opacity-100"
       )}>
       {children}
