@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { apiClient } from "@/lib/apiClient"
@@ -290,6 +290,9 @@ export default function OwnerMachineRegistryPage() {
             <DialogTitle className="text-xl font-bold flex items-center gap-2">
               <Cpu className="h-5 w-5 text-amber-500" /> Register CNC Machine
             </DialogTitle>
+            <DialogDescription>
+              Enter machine specifications, customer facility, and controller details.
+            </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleAddMachine} className="space-y-4 py-2">

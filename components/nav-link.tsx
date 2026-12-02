@@ -27,7 +27,7 @@ export function NavLink({ href, children, id, className, onClick }: { href: stri
   }
 
   return (
-    <Link href={href} prefetch onClick={handleClick} className={className}>
+    <Link href={href} prefetch={false} onClick={handleClick} className={className}>
       {children}
     </Link>
   )
