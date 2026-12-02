@@ -53,7 +53,7 @@ export function OwnerLayout({ children, noPadding = false }: OwnerLayoutProps) {
     return (
       <div className="min-h-screen bg-background">
         <OwnerSidebar />
-        <div className={cn("flex flex-col min-h-screen transition-[padding] duration-200", isCollapsed ? "lg:pl-0" : "lg:pl-64")}>
+        <div className={cn("flex flex-col min-h-screen transition-[padding] duration-300", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
           <main className="flex-1 p-8 space-y-6">
             <div className="h-8 w-48 bg-muted/80 animate-pulse rounded-lg" />
             <div className="h-64 w-full bg-muted/40 animate-pulse rounded-xl" />
@@ -70,7 +70,7 @@ export function OwnerLayout({ children, noPadding = false }: OwnerLayoutProps) {
   return (
     <div className={cn("min-h-screen bg-background", noPadding && "h-dvh overflow-hidden flex flex-col")}>
       <OwnerSidebar />
-      <div className={cn("pt-14 lg:pt-0 transition-[padding] duration-200", isCollapsed ? "lg:pl-0" : "lg:pl-64", noPadding && "flex-1 flex flex-col h-full min-h-0 overflow-hidden")}>
+      <div className={cn("pt-14 lg:pt-0 transition-[padding] duration-300", isCollapsed ? "lg:pl-20" : "lg:pl-64", noPadding && "flex-1 flex flex-col h-full min-h-0 overflow-hidden")}>
         <DashboardTrialBanner />
         <MainContent noPadding={noPadding}>{children}</MainContent>
       </div>

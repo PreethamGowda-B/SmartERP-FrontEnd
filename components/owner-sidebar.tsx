@@ -34,11 +34,10 @@ import {
   Cpu,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   Layers,
   Factory,
   Search,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from "lucide-react"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { NotificationCenterDrawer } from "@/components/notification-center-drawer"
@@ -307,36 +306,33 @@ export function OwnerSidebar() {
         </div>
       </div>
 
-      {/* Desktop Expand Button (when sidebar is hidden) */}
-      {isCollapsed && (
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={toggleCollapsed}
-          title="Show Sidebar"
-          aria-label="Show navigation sidebar"
-          className="hidden lg:flex fixed top-3 left-3 z-50 h-9 w-9 rounded-xl bg-card/95 backdrop-blur border-border shadow-md hover:bg-accent"
-        >
-          <PanelLeftOpen className="h-4 w-4" />
-        </Button>
-      )}
-
       {/* Sidebar */}
       <aside
         aria-label="Owner navigation sidebar"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 w-64 bg-card border-r border-border flex flex-col transform transition-transform duration-200 ease-in-out shadow-xs h-dvh overflow-hidden",
-          isCollapsed ? "lg:-translate-x-full" : "lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 bg-card border-r border-border flex flex-col transform transition-all duration-300 ease-in-out shadow-xs h-dvh overflow-visible lg:translate-x-0",
+          isCollapsed ? "w-64 lg:w-20" : "w-64",
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
+        {/* SuperAdmin-style Circular Edge Collapse Toggle */}
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          aria-label={isCollapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"}
+          className="hidden lg:flex absolute -right-3 top-6 z-50 h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-all hover:bg-accent hover:text-foreground"
+        >
+          {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+        </button>
+
         {/* Header */}
-        <div className="p-4 border-b border-sidebar-border/80 flex items-center justify-between shrink-0 bg-sidebar/50 backdrop-blur-md">
+        <div className={cn("p-4 border-b border-sidebar-border/80 flex items-center shrink-0 bg-sidebar/50 backdrop-blur-md", isCollapsed ? "lg:justify-center lg:px-2" : "justify-between")}>
           <div className="flex items-center gap-2.5 flex-nowrap whitespace-nowrap shrink-0 min-w-0">
             <div className="p-2 bg-primary/10 rounded-xl border border-primary/20 shadow-xs shrink-0">
               <Building2 className="h-5 w-5 text-primary" />
             </div>
-            <div className="flex flex-col min-w-0 flex-nowrap whitespace-nowrap">
+            <div className={cn("flex flex-col min-w-0 flex-nowrap whitespace-nowrap", isCollapsed && "lg:hidden")}>
               <h1 className="text-sm font-black tracking-tight text-foreground truncate flex-nowrap whitespace-nowrap">
                 SmartERP
               </h1>
@@ -345,19 +341,9 @@ export function OwnerSidebar() {
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1 shrink-0">
+          <div className={cn("flex items-center gap-1 shrink-0", isCollapsed && "lg:hidden")}>
             <NotificationCenterDrawer />
             <ThemeToggle compact />
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleCollapsed}
-              title="Hide Sidebar"
-              aria-label="Hide navigation sidebar"
-              className="hidden lg:inline-flex h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
-            >
-              <PanelLeftClose className="h-4 w-4" />
-            </Button>
           </div>
         </div>
 
@@ -406,7 +392,7 @@ export function OwnerSidebar() {
                   isNavLeafActive(dashboardItem, pathname, allNavHrefs) && "text-primary"
                 )}
               />
-              <span className="truncate">{dashboardItem.name}</span>
+              <span className={cn("truncate", isCollapsed && "lg:hidden")}>{dashboardItem.name}</span>
             </NavLink>
           </div>
 
@@ -414,7 +400,7 @@ export function OwnerSidebar() {
           {navCategories.map((category) => {
             return (
               <div key={category.title} className="space-y-1.5">
-                <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                <p className={cn("px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70", isCollapsed && "lg:hidden")}>
                   {category.title}
                 </p>
                 <div className="space-y-1">
@@ -528,7 +514,7 @@ export function OwnerSidebar() {
                             isActive && "text-primary"
                           )}
                         />
-                        <span className="truncate">{item.name}</span>
+                        <span className={cn("truncate", isCollapsed && "lg:hidden")}>{item.name}</span>
                       </NavLink>
                     )
                   })}
@@ -545,7 +531,7 @@ export function OwnerSidebar() {
               <div className="w-8 h-8 rounded-full bg-primary/20 text-primary border border-primary/30 flex items-center justify-center font-bold text-xs shrink-0">
                 {user?.name?.charAt(0).toUpperCase() || "O"}
               </div>
-              <div className="flex-1 min-w-0">
+              <div className={cn("flex-1 min-w-0", isCollapsed && "lg:hidden")}>
                 <p className="text-xs font-bold text-foreground truncate">{user?.name || "Owner User"}</p>
                 <p className="text-[10px] text-muted-foreground truncate">{user?.email}</p>
               </div>
@@ -555,9 +541,10 @@ export function OwnerSidebar() {
               size="sm"
               className="w-full h-8 text-xs font-semibold hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-colors"
               onClick={handleSignOut}
+              title="Sign Out"
             >
-              <LogOut className="h-3.5 w-3.5 mr-2" />
-              Sign Out
+              <LogOut className={cn("h-3.5 w-3.5", !isCollapsed && "mr-2")} />
+              <span className={cn(isCollapsed && "lg:hidden")}>Sign Out</span>
             </Button>
           </div>
         </div>

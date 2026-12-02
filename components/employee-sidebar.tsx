@@ -28,6 +28,7 @@ import {
   Award,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   ShieldAlert,
   Radio,
   FileText,
@@ -35,8 +36,6 @@ import {
   Sparkles,
   Factory,
   Search,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from "lucide-react"
 import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse"
 
@@ -154,35 +153,32 @@ export function EmployeeSidebar() {
         </Button>
       </div>
 
-      {/* Desktop Expand Button (when sidebar is hidden) */}
-      {isCollapsed && (
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={toggleCollapsed}
-          title="Show Sidebar"
-          aria-label="Show navigation sidebar"
-          className="hidden lg:flex fixed top-3.5 left-3.5 z-50 h-9 w-9 rounded-xl bg-card/95 backdrop-blur border-border shadow-md hover:bg-accent"
-        >
-          <PanelLeftOpen className="h-4 w-4" />
-        </Button>
-      )}
-
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed inset-y-0 left-0 z-40 w-64 bg-card/95 backdrop-blur-md border-r border-border transform transition-transform duration-200 ease-in-out flex flex-col h-full",
-          isCollapsed ? "lg:-translate-x-full" : "lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 bg-card/95 backdrop-blur-md border-r border-border transform transition-all duration-300 ease-in-out lg:translate-x-0 flex flex-col h-full overflow-visible",
+          isCollapsed ? "w-64 lg:w-20" : "w-64",
           isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full",
         )}
       >
+        {/* SuperAdmin-style Circular Edge Collapse Toggle */}
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          aria-label={isCollapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"}
+          className="hidden lg:flex absolute -right-3 top-6 z-50 h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-all hover:bg-accent hover:text-foreground"
+        >
+          {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+        </button>
+
         {/* Logo and Brand Header */}
-        <div className="p-4 border-b border-border/80 flex items-center justify-between shrink-0 bg-background/50">
+        <div className={cn("p-4 border-b border-border/80 flex items-center shrink-0 bg-background/50", isCollapsed ? "lg:justify-center lg:px-2" : "justify-between")}>
           <div className="flex items-center gap-3">
             <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-amber-600 to-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/20 ring-1 ring-white/20 shrink-0">
               <HardHat className="h-5 w-5" />
             </div>
-            <div className="flex-1 min-w-0">
+            <div className={cn("flex-1 min-w-0", isCollapsed && "lg:hidden")}>
               <div className="flex items-center gap-1.5">
                 <h1 className="text-sm font-extrabold tracking-tight text-foreground">SmartERP</h1>
                 <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
@@ -194,19 +190,9 @@ export function EmployeeSidebar() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1">
+          <div className={cn("flex items-center gap-1", isCollapsed && "lg:hidden")}>
             <NotificationCenterDrawer />
             <ThemeToggle compact />
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleCollapsed}
-              title="Hide Sidebar"
-              aria-label="Hide navigation sidebar"
-              className="hidden lg:inline-flex h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
-            >
-              <PanelLeftClose className="h-4 w-4" />
-            </Button>
           </div>
         </div>
 
@@ -324,7 +310,7 @@ export function EmployeeSidebar() {
                           isActive ? "text-amber-500" : "text-muted-foreground group-hover:text-foreground"
                         )}
                       />
-                      <span className="truncate">{item.name}</span>
+                      <span className={cn("truncate", isCollapsed && "lg:hidden")}>{item.name}</span>
                     </div>
 
                     {isMsg && unreadCount > 0 && (
@@ -346,7 +332,7 @@ export function EmployeeSidebar() {
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
                 {user?.name?.charAt(0).toUpperCase() || "E"}
               </div>
-              <div className="flex-1 min-w-0">
+              <div className={cn("flex-1 min-w-0", isCollapsed && "lg:hidden")}>
                 <p className="text-xs font-bold text-foreground truncate">{user?.name || "Employee"}</p>
                 <p className="text-[10px] text-muted-foreground truncate font-mono">
                   {user?.position || user?.email}
@@ -358,9 +344,10 @@ export function EmployeeSidebar() {
               size="sm"
               className="w-full h-7 text-[11px] font-semibold hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-colors"
               onClick={handleSignOut}
+              title="Sign Out"
             >
-              <LogOut className="h-3 w-3 mr-1.5" />
-              Sign Out
+              <LogOut className={cn("h-3 w-3", !isCollapsed && "mr-1.5")} />
+              <span className={cn(isCollapsed && "lg:hidden")}>Sign Out</span>
             </Button>
           </div>
         </div>

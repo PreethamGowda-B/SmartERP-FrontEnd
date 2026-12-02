@@ -46,7 +46,7 @@ export function EmployeeLayout({ children }: EmployeeLayoutProps) {
     return (
       <div className="min-h-screen bg-background">
         <EmployeeSidebar />
-        <div className={cn("flex flex-col min-h-screen transition-[padding] duration-200", isCollapsed ? "lg:pl-0" : "lg:pl-64")}>
+        <div className={cn("flex flex-col min-h-screen transition-[padding] duration-300", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
           <header className="h-16 border-b border-border/50 flex items-center justify-between px-8 bg-background/50 backdrop-blur-md sticky top-0 z-40">
             <div className="h-5 w-36 bg-muted/60 animate-pulse rounded-md" />
             <div className="h-8 w-24 bg-muted/60 animate-pulse rounded-md" />
@@ -67,8 +67,8 @@ export function EmployeeLayout({ children }: EmployeeLayoutProps) {
   return (
     <div className="min-h-screen bg-background">
       <EmployeeSidebar />
-      <div className={cn("flex flex-col min-h-screen transition-[padding] duration-200", isCollapsed ? "lg:pl-0" : "lg:pl-64")}>
-        <header className={cn("h-16 border-b border-border/50 flex items-center justify-between pr-4 sm:px-8 bg-background/50 backdrop-blur-md sticky top-0 z-40", isCollapsed ? "pl-16 lg:pl-16" : "pl-16 sm:px-8")}>
+      <div className={cn("flex flex-col min-h-screen transition-[padding] duration-300", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
+        <header className="h-16 border-b border-border/50 flex items-center justify-between pl-16 pr-4 sm:px-8 bg-background/50 backdrop-blur-md sticky top-0 z-40">
           <div className="flex items-center gap-4">
              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/50 border border-border/50 shadow-inner">
               <div className={cn(
