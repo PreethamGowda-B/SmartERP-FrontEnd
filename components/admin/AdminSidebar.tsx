@@ -143,8 +143,8 @@ export function AdminSidebar({
     >
       {/* Brand Header */}
       <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200/80 bg-white">
-        <Link 
-          href={secretPrefix} 
+        <a
+          href={secretPrefix}
           onClick={() => {
             startNavigation(secretPrefix)
             if (isMobile) closeMobile?.()
@@ -162,7 +162,7 @@ export function AdminSidebar({
               <span className="text-[11px] font-medium text-slate-400 truncate">Platform Control Plane</span>
             </div>
           )}
-        </Link>
+        </a>
       </div>
 
       {/* Navigation Groups */}
@@ -184,10 +184,9 @@ export function AdminSidebar({
               const isPending = isNavigating && pendingHref === normalizedHref
 
               return (
-                <Link
+                <a
                   key={item.name}
                   href={fullHref}
-                  prefetch={false}
                   onClick={() => {
                     startNavigation(fullHref)
                     if (isMobile) closeMobile?.()
@@ -222,7 +221,7 @@ export function AdminSidebar({
                       </Badge>
                     )}
                   </div>
-                </Link>
+                </a>
               )
             })}
           </div>

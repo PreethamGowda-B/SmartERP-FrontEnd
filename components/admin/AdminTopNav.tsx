@@ -108,14 +108,13 @@ export function AdminTopNav({
 
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold">
-          <Link
+          <a
             href={`/${baseSegment}`}
-            prefetch={false}
             onClick={() => startNavigation(`/${baseSegment}`)}
             className="text-slate-400 hover:text-slate-700 transition-colors hidden sm:inline"
           >
             {currentMeta.category}
-          </Link>
+          </a>
           <ChevronRight className="h-3.5 w-3.5 text-slate-300 hidden sm:inline" />
           <span className="text-slate-900 font-bold tracking-tight text-sm truncate max-w-[200px] sm:max-w-none">
             {currentMeta.title}
