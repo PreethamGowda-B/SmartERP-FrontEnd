@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, RefreshCw, Layers } from "lucide-react"
+import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, RefreshCw, Layers, ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
   Table,
@@ -82,18 +82,25 @@ export function EnterpriseDataTable<TData>({
     const el = tableScrollRef.current
     if (!el) return
     const updateOverflow = () => {
-      setTableScrollWidth(el.scrollWidth)
-      setHasHorizontalOverflow(el.scrollWidth > el.clientWidth + 1)
+      const sw = el.scrollWidth
+      const cw = el.clientWidth
+      setTableScrollWidth(sw)
+      setHasHorizontalOverflow(sw > cw + 1)
     }
     updateOverflow()
+    const raf = requestAnimationFrame(updateOverflow)
+    const timer = setTimeout(updateOverflow, 150)
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateOverflow) : null
     observer?.observe(el)
+    if (el.firstElementChild) observer?.observe(el.firstElementChild)
     window.addEventListener("resize", updateOverflow)
     return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(timer)
       observer?.disconnect()
       window.removeEventListener("resize", updateOverflow)
     }
-  }, [data, columns, density, pageSize, currentPage])
+  }, [data, columns, density, pageSize, currentPage, isLoading])
 
   const handleTopScroll = () => {
     if (syncingScrollRef.current) return
@@ -220,13 +227,38 @@ export function EnterpriseDataTable<TData>({
       {/* Main Table Container */}
       <div className="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
         {hasHorizontalOverflow && (
-          <div
-            ref={topScrollRef}
-            onScroll={handleTopScroll}
-            className="w-full overflow-x-auto border-b border-border/50 bg-muted/30"
-            aria-label="Horizontal table scroll"
-          >
-            <div style={{ width: tableScrollWidth, height: 10 }} />
+          <div className="flex items-center gap-1.5 border-b border-border/60 bg-muted/40 px-2 py-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6 shrink-0 rounded-md hover:bg-background"
+              onClick={() => tableScrollRef.current?.scrollBy({ left: -240, behavior: "smooth" })}
+              title="Scroll table left"
+              aria-label="Scroll table left"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </Button>
+            <div
+              ref={topScrollRef}
+              onScroll={handleTopScroll}
+              className="flex-1 overflow-x-auto overflow-y-hidden"
+              style={{ minHeight: 16 }}
+              aria-label="Horizontal table scroll"
+            >
+              <div style={{ width: tableScrollWidth, height: 1 }} />
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6 shrink-0 rounded-md hover:bg-background"
+              onClick={() => tableScrollRef.current?.scrollBy({ left: 240, behavior: "smooth" })}
+              title="Scroll table right"
+              aria-label="Scroll table right"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
           </div>
         )}
         <div ref={tableScrollRef} onScroll={handleTableScroll} className="relative w-full overflow-x-auto">
