@@ -79,6 +79,7 @@ interface SubscriptionContextType {
   loading: boolean
   error: Error | null
   refreshSubscription: (force?: boolean) => Promise<void>
+  markWelcomeDismissed: () => void
 }
 
 const SubscriptionContext = createContext<SubscriptionContextType>({
@@ -94,6 +95,7 @@ const SubscriptionContext = createContext<SubscriptionContextType>({
   loading: true,
   error: null,
   refreshSubscription: async () => {},
+  markWelcomeDismissed: () => {},
 })
 
 export function SubscriptionProvider({ children }: { children: React.ReactNode }) {
@@ -240,6 +242,10 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   const daysRemaining = Number(plan.days_remaining || 0)
   const trialEndsAt = statusData?.trial_ends_at || (plan as any)?.trial_ends_at || null
 
+  const markWelcomeDismissed = useCallback(() => {
+    setStatusData((prev) => (prev ? { ...prev, is_first_login: false } : prev))
+  }, [])
+
   return (
     <SubscriptionContext.Provider
       value={{
@@ -255,6 +261,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
         loading,
         error,
         refreshSubscription: fetchSubscriptionStatus,
+        markWelcomeDismissed,
       }}
     >
       {children}

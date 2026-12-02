@@ -20,19 +20,23 @@ import { logger } from "@/lib/logger"
 export function TrialWelcomeModal({ onConfirm }: { onConfirm?: () => void }) {
   const [isOpen, setIsOpen] = useState(false)
   const [trialEligible, setTrialEligible] = useState(false)
-  const { statusData, loading: subLoading } = useSubscription()
+  const [dismissedLocally, setDismissedLocally] = useState(false)
+  const { statusData, loading: subLoading, markWelcomeDismissed } = useSubscription()
   const router = useRouter()
 
   useEffect(() => {
-    if (subLoading || !statusData) return
+    if (subLoading || !statusData || dismissedLocally) return
     if (statusData.is_first_login && (statusData.plan?.is_trial || statusData.trial_eligible)) {
       setTrialEligible(Boolean(statusData.trial_eligible))
       setIsOpen(true)
     }
-  }, [statusData, subLoading])
+  }, [statusData, subLoading, dismissedLocally])
 
   const handleDismiss = async () => {
+    if (dismissedLocally) return
+    setDismissedLocally(true)
     setIsOpen(false)
+    markWelcomeDismissed()
     try {
       await apiClient("/api/subscription/welcome-dismissed", { method: "POST" })
       if (onConfirm) onConfirm()
@@ -41,8 +45,8 @@ export function TrialWelcomeModal({ onConfirm }: { onConfirm?: () => void }) {
     }
   }
 
-  const handleGoToBilling = () => {
-    handleDismiss()
+  const handleGoToBilling = async () => {
+    await handleDismiss()
     router.push("/owner/billing")
   }
 
