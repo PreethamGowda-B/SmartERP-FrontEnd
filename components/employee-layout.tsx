@@ -65,17 +65,17 @@ export function EmployeeLayout({ children }: EmployeeLayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-x-hidden">
       <EmployeeSidebar />
-      <div className={cn("flex flex-col min-h-screen transition-[padding] duration-300", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
-        <header className="h-16 border-b border-border/50 flex items-center justify-between pl-16 pr-4 sm:px-8 bg-background/50 backdrop-blur-md sticky top-0 z-40">
-          <div className="flex items-center gap-4">
-             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/50 border border-border/50 shadow-inner">
+      <div className={cn("flex flex-col min-h-screen min-w-0 w-full transition-[padding] duration-300", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
+        <header className="h-16 border-b border-border/50 flex items-center justify-between pl-16 pr-3 sm:px-8 bg-background/50 backdrop-blur-md sticky top-0 z-40">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+             <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-secondary/50 border border-border/50 shadow-inner min-w-0">
               <div className={cn(
-                "w-2 h-2 rounded-full animate-pulse",
+                "w-2 h-2 rounded-full animate-pulse shrink-0",
                 isConnected ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]" : "bg-red-500"
               )} />
-              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-widest text-muted-foreground truncate">
                 {isConnected ? "Live Stream Active" : "Reconnecting..."}
               </span>
             </div>

@@ -187,6 +187,7 @@ export function AdminSidebar({
                 <Link
                   key={item.name}
                   href={fullHref}
+                  prefetch={false}
                   onClick={() => {
                     startNavigation(fullHref)
                     if (isMobile) closeMobile?.()
