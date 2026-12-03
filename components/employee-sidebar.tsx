@@ -123,6 +123,7 @@ export function EmployeeSidebar() {
 
   // Auto-expand groups if child route is active
   useEffect(() => {
+    setIsMobileMenuOpen(false)
     navCategories.forEach((cat) => {
       cat.items.forEach((item) => {
         if (item.isGroup) {
@@ -147,8 +148,8 @@ export function EmployeeSidebar() {
   return (
     <>
       {/* Mobile menu button */}
-      <div className="lg:hidden fixed top-4 left-4 z-50">
-        <Button variant="outline" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+      <div className={cn("lg:hidden fixed top-4 z-50 transition-all duration-300", isMobileMenuOpen ? "left-[212px]" : "left-4")}>
+        <Button variant="outline" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}>
           {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </Button>
       </div>

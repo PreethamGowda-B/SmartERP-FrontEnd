@@ -67,6 +67,16 @@ export function LoginForm() {
       }
       if (errorParam === "account_suspended") {
         router.push("/suspended")
+      } else if (errorParam) {
+        const errorMap: Record<string, string> = {
+          COMPANY_CODE_REQUIRED: "Please enter a company code or finish onboarding after signing in.",
+          INVALID_COMPANY_CODE: "Invalid company code. Please verify the code with your employer.",
+          PLAN_LIMIT_REACHED: "Employee seat limit reached for this company's current plan.",
+          oauth_failed: "Google sign-in could not be completed. Please try again.",
+          auth_failed: "Authentication failed. Please try signing in again.",
+          missing_code: "Sign-in callback code was missing. Please try again.",
+        }
+        setError(errorMap[errorParam] || "Sign-in failed. Please try again.")
       }
       if (modeParam === "login") {
         setMode("login")

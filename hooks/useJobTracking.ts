@@ -40,6 +40,7 @@ export function useJobTracking({
 
   const fetchTracking = useCallback(async () => {
     if (!jobId || !active) return;
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
 
     setIsLoading(true);
     setError(null);
@@ -66,11 +67,13 @@ export function useJobTracking({
       return;
     }
 
-    // Fetch immediately when tracking starts, then continue regardless of SSE state.
+    // Fetch immediately when tracking starts
     fetchTracking();
 
-    // Then poll every intervalMs
-    intervalRef.current = setInterval(fetchTracking, intervalMs);
+    // Suspend 15s polling while SSE is delivering live location_update events
+    if (!_sseConnected) {
+      intervalRef.current = setInterval(fetchTracking, intervalMs);
+    }
 
     return () => {
       if (intervalRef.current) {
@@ -78,7 +81,7 @@ export function useJobTracking({
         intervalRef.current = null;
       }
     };
-  }, [active, fetchTracking, intervalMs]);
+  }, [active, _sseConnected, fetchTracking, intervalMs]);
 
   return { tracking, isLoading, error, setTracking };
 }

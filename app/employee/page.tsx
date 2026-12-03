@@ -144,8 +144,12 @@ export default function EmployeeDashboard() {
 
   useEffect(() => {
     fetchStats()
-    const refresh = () => fetchStats(false)
-    const timer = setInterval(refresh, 30000)
+    const refresh = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        fetchStats(false)
+      }
+    }
+    const timer = setInterval(refresh, 60000)
     window.addEventListener("focus", refresh)
     window.addEventListener("attendance-status-changed", refresh)
     return () => {

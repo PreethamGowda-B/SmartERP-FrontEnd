@@ -74,6 +74,7 @@ export function AdminSidebar({
   useEffect(() => {
     let isMounted = true
     const checkThreat = async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return
       try {
         const res = await apiClient<{ success: boolean; stats?: any }>("/api/v1/superadmin/security/dashboard")
         if (isMounted && res?.stats?.healthStatus?.threatLevel) {
@@ -84,7 +85,7 @@ export function AdminSidebar({
       }
     }
     checkThreat()
-    const interval = setInterval(checkThreat, 45000)
+    const interval = setInterval(checkThreat, 90000)
     return () => {
       isMounted = false
       clearInterval(interval)

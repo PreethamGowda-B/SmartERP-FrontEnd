@@ -818,9 +818,10 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
       const token = getAuthToken()
       const pathSegments = pathname.split("/").filter(Boolean)
       const pageModule = pathSegments.length > 1 ? pathSegments[1] : "overview"
-      await fetch(`${API_URL}/api/feedback`, {
+      const ticketRes = await fetch(`${API_URL}/api/feedback`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           type: feedbackDetected.type,
           subject: feedbackSubject || feedbackDetected.aiSummary.slice(0, 80),
@@ -836,6 +837,10 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
           device: typeof navigator !== "undefined" ? (navigator.maxTouchPoints > 0 ? "Mobile/Tablet" : "Desktop") : "",
         }),
       })
+      if (!ticketRes.ok) {
+        const errBody = await ticketRes.json().catch(() => ({}))
+        throw new Error(errBody?.error || errBody?.message || "Failed to submit feedback")
+      }
       toast.success("Support ticket created! Our team will respond shortly.")
       setShowFeedbackForm(false)
       setFeedbackDetected(null)

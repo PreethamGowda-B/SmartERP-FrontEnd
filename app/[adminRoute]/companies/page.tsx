@@ -33,6 +33,19 @@ import { AdminLayout } from "@/components/admin-layout"
 import { CompanyDetailDrawer } from "@/components/admin/CompanyDetailDrawer"
 import { formatDistanceToNow } from "date-fns"
 
+interface CompanyMember {
+  id: string | number
+  name: string
+  email: string
+  phone?: string | null
+  role?: string
+  position?: string | null
+  department?: string | null
+  is_active?: boolean
+  is_verified?: boolean
+  created_at?: string
+}
+
 interface Company {
   id: number
   company_id: string
@@ -44,6 +57,10 @@ interface Company {
   plan_name: string
   status: string // 'active', 'suspended'
   created_at: string
+  hr_accounts?: CompanyMember[]
+  employees?: CompanyMember[]
+  customers?: CompanyMember[]
+  counts?: { hr: number; employees: number; customers: number }
 }
 
 const PLAN_LABELS: Record<number, string> = {
@@ -74,15 +91,29 @@ export default function AdminCompanies() {
   const [filterStatus, setFilterStatus] = useState("all")
   const [filterPlan, setFilterPlan] = useState("all")
   const [selectedCompanyId, setSelectedCompanyId] = useState<number | null>(null)
+  const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Company | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
+
+  const toggleExpanded = (id: number) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   const fetchCompanies = useCallback(async (showRefreshing = false) => {
     if (showRefreshing) setIsRefreshing(true)
     try {
       const data = await apiClient<Company[]>("/api/admin/companies")
-      setCompanies(data || [])
+      const list = data || []
+      setCompanies(list)
+      if (list.length > 0 && list.length <= 5) {
+        setExpandedIds(new Set(list.map((c) => c.id)))
+      }
     } catch (err: any) {
       logger.error("Failed to fetch companies:", err)
       toast.error("Failed to load platform organizations")
@@ -235,7 +266,7 @@ export default function AdminCompanies() {
               <thead>
                 <tr className="border-b border-slate-200/80 bg-slate-50/60 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
                   <th className="py-3.5 pl-6">Company & ID</th>
-                  <th className="py-3.5">Account Owner</th>
+                  <th className="py-3.5">Owner & Accounts</th>
                   <th className="py-3.5">Plan Tier</th>
                   <th className="py-3.5">Status</th>
                   <th className="py-3.5">Created</th>
@@ -265,16 +296,28 @@ export default function AdminCompanies() {
                   filteredCompanies.map((c) => {
                     const isSuspended = c.status === 'suspended'
                     const isLoadingThis = actionLoadingId === c.id
+                    const isExpanded = expandedIds.has(c.id)
+                    const hrList = c.hr_accounts || []
+                    const empList = c.employees || []
+                    const custList = c.customers || []
 
                     return (
+                      <React.Fragment key={c.id}>
                       <tr 
-                        key={c.id} 
                         className="hover:bg-slate-50/80 transition-colors group cursor-pointer"
-                        onClick={() => setSelectedCompanyId(c.id)}
+                        onClick={() => toggleExpanded(c.id)}
                       >
                         {/* Company Name & Code */}
                         <td className="py-3.5 pl-6">
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); toggleExpanded(c.id) }}
+                              className="p-1 rounded-md hover:bg-slate-200/70 text-slate-500 shrink-0"
+                              aria-label={isExpanded ? `Collapse ${c.company_name} accounts` : `Expand ${c.company_name} accounts`}
+                            >
+                              <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-0" : "-rotate-90"}`} />
+                            </button>
                             <div className="w-8 h-8 rounded-xl bg-slate-100 group-hover:bg-indigo-50 text-slate-700 group-hover:text-indigo-600 flex items-center justify-center font-bold shrink-0 transition-colors">
                               <Building2 className="h-4 w-4" />
                             </div>
@@ -289,15 +332,26 @@ export default function AdminCompanies() {
                           </div>
                         </td>
 
-                        {/* Owner */}
+                        {/* Owner + Counts */}
                         <td className="py-3.5">
-                          <div className="min-w-0">
+                          <div className="min-w-0 space-y-1">
                             <span className="font-semibold text-slate-800 block truncate">
                               {c.owner_name || "N/A"}
                             </span>
                             <span className="text-[11px] text-slate-400 truncate block">
                               {c.owner_email || "No email"}
                             </span>
+                            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                              <span className="px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-semibold">
+                                HR: {hrList.length}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold">
+                                Emp: {empList.length}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                                Cust: {custList.length}
+                              </span>
+                            </div>
                           </div>
                         </td>
 
@@ -366,6 +420,86 @@ export default function AdminCompanies() {
                           </div>
                         </td>
                       </tr>
+                      {isExpanded && (
+                        <tr className="bg-slate-50/70">
+                          <td colSpan={6} className="px-6 py-4 border-t border-slate-100">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              {/* HR Accounts */}
+                              <div className="rounded-xl bg-white border border-slate-200/80 p-3 space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-violet-700">
+                                    HR Accounts ({hrList.length})
+                                  </span>
+                                </div>
+                                {hrList.length === 0 ? (
+                                  <p className="text-[11px] text-slate-400">No HR accounts</p>
+                                ) : (
+                                  <div className="space-y-1.5">
+                                    {hrList.map((m) => (
+                                      <div key={m.id} className="text-[11px] flex items-center justify-between gap-2 border-b border-slate-100 last:border-0 pb-1 last:pb-0">
+                                        <div className="min-w-0">
+                                          <p className="font-semibold text-slate-800 truncate">{m.name}</p>
+                                          <p className="text-slate-400 truncate">{m.email}</p>
+                                        </div>
+                                        <Badge className="text-[9px] bg-violet-50 text-violet-700 border-violet-200 shrink-0">HR</Badge>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Employees */}
+                              <div className="rounded-xl bg-white border border-slate-200/80 p-3 space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">
+                                    Employees ({empList.length})
+                                  </span>
+                                </div>
+                                {empList.length === 0 ? (
+                                  <p className="text-[11px] text-slate-400">No employee accounts</p>
+                                ) : (
+                                  <div className="space-y-1.5">
+                                    {empList.map((m) => (
+                                      <div key={m.id} className="text-[11px] flex items-center justify-between gap-2 border-b border-slate-100 last:border-0 pb-1 last:pb-0">
+                                        <div className="min-w-0">
+                                          <p className="font-semibold text-slate-800 truncate">{m.name}</p>
+                                          <p className="text-slate-400 truncate">{m.email}{m.position ? ` · ${m.position}` : ""}</p>
+                                        </div>
+                                        <Badge className="text-[9px] bg-blue-50 text-blue-700 border-blue-200 shrink-0">{m.role || "employee"}</Badge>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Customers */}
+                              <div className="rounded-xl bg-white border border-slate-200/80 p-3 space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                                    Customers ({custList.length})
+                                  </span>
+                                </div>
+                                {custList.length === 0 ? (
+                                  <p className="text-[11px] text-slate-400">No customer accounts</p>
+                                ) : (
+                                  <div className="space-y-1.5">
+                                    {custList.map((m) => (
+                                      <div key={m.id} className="text-[11px] flex items-center justify-between gap-2 border-b border-slate-100 last:border-0 pb-1 last:pb-0">
+                                        <div className="min-w-0">
+                                          <p className="font-semibold text-slate-800 truncate">{m.name}</p>
+                                          <p className="text-slate-400 truncate">{m.email}{m.phone ? ` · ${m.phone}` : ""}</p>
+                                        </div>
+                                        <Badge className="text-[9px] bg-emerald-50 text-emerald-700 border-emerald-200 shrink-0">Customer</Badge>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                      </React.Fragment>
                     )
                   })
                 )}

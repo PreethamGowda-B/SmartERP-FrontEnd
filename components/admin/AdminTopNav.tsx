@@ -79,7 +79,11 @@ export function AdminTopNav({
 
   useEffect(() => {
     checkHealth()
-    const interval = setInterval(checkHealth, 60000)
+    const interval = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        checkHealth()
+      }
+    }, 120000)
     return () => clearInterval(interval)
   }, [])
 

@@ -72,7 +72,7 @@ export function CompanyDetailDrawer({
       setLoading(true)
       try {
         const [detailRes, usageRes] = await Promise.all([
-          apiClient<{ company: any; users: any[]; plans: any[] }>(`/api/admin/companies/${companyId}`),
+          apiClient<{ company: any; users: any[]; customers?: any[]; plans: any[] }>(`/api/admin/companies/${companyId}`),
           apiClient<{ employees: number; jobs: number; inventory: number; activities7d: number; messages: number }>(`/api/admin/companies/${companyId}/usage`).catch(() => null)
         ])
         if (isMounted) {
@@ -184,7 +184,7 @@ export function CompanyDetailDrawer({
                   : "border-transparent text-slate-500 hover:text-slate-900"
               }`}
             >
-              Registered Staff ({details?.users?.length || 0})
+              Members & Customers ({(details?.users?.length || 0) + (details?.customers?.length || 0)})
             </button>
           </div>
 
@@ -275,23 +275,49 @@ export function CompanyDetailDrawer({
                 </div>
               </div>
             ) : (
-              <div className="space-y-3">
-                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Organization Member Accounts</h3>
-                <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
-                  {(details?.users || []).map((u: any) => (
-                    <div key={u.id} className="p-3 flex items-center justify-between gap-3 text-xs hover:bg-slate-50">
-                      <div className="min-w-0">
-                        <p className="font-bold text-slate-900 truncate">{u.name}</p>
-                        <p className="text-slate-400 truncate text-[11px]">{u.email}</p>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    Staff Accounts (Owner / HR / Employees: {details?.users?.length || 0})
+                  </h3>
+                  <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+                    {(details?.users || []).map((u: any) => (
+                      <div key={u.id} className="p-3 flex items-center justify-between gap-3 text-xs hover:bg-slate-50">
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-900 truncate">{u.name}</p>
+                          <p className="text-slate-400 truncate text-[11px]">{u.email}{u.phone ? ` · ${u.phone}` : ""}</p>
+                        </div>
+                        <Badge className="bg-slate-100 text-slate-700 border-slate-200 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                          {u.role}
+                        </Badge>
                       </div>
-                      <Badge className="bg-slate-100 text-slate-700 border-slate-200 text-[10px] font-bold uppercase tracking-wider shrink-0">
-                        {u.role}
-                      </Badge>
-                    </div>
-                  ))}
-                  {(!details?.users || details.users.length === 0) && (
-                    <p className="p-6 text-center text-xs text-slate-400">No registered members found.</p>
-                  )}
+                    ))}
+                    {(!details?.users || details.users.length === 0) && (
+                      <p className="p-4 text-center text-xs text-slate-400">No registered staff members found.</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    Customer Accounts ({details?.customers?.length || 0})
+                  </h3>
+                  <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+                    {(details?.customers || []).map((cust: any) => (
+                      <div key={cust.id} className="p-3 flex items-center justify-between gap-3 text-xs hover:bg-slate-50">
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-900 truncate">{cust.name}</p>
+                          <p className="text-slate-400 truncate text-[11px]">{cust.email}{cust.phone ? ` · ${cust.phone}` : ""}</p>
+                        </div>
+                        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                          Customer
+                        </Badge>
+                      </div>
+                    ))}
+                    {(!details?.customers || details.customers.length === 0) && (
+                      <p className="p-4 text-center text-xs text-slate-400">No registered customers found.</p>
+                    )}
+                  </div>
                 </div>
               </div>
             )}

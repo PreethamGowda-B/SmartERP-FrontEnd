@@ -22,6 +22,7 @@ export function useOnlineStatus(
     if (!enabled) return
 
     const poll = async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return
       try {
         const data = await apiClient("/api/messages/conversations")
         if (Array.isArray(data)) {

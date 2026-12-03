@@ -14,8 +14,8 @@ export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN,
 
-  // ✅ Performance tracing — legitimate interest, no consent required
-  tracesSampleRate: 1.0,
+  // ✅ Performance tracing — sampled to keep telemetry & bandwidth lean
+  tracesSampleRate: 0.1,
 
   // ✅ Session Replay — starts at 0. Enabled dynamically after consent.
   replaysSessionSampleRate: 0,
