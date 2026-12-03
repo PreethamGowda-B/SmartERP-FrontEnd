@@ -36,6 +36,26 @@ export function useAdminNavigation() {
 
 let verifiedAdminUserId: string | null = null
 
+function getStoredVerifiedAdminId(): string | null {
+  if (verifiedAdminUserId) return verifiedAdminUserId
+  if (typeof window !== "undefined") {
+    try {
+      return sessionStorage.getItem("smarterp_admin_verified_uid")
+    } catch {}
+  }
+  return null
+}
+
+function setStoredVerifiedAdminId(id: string | null) {
+  verifiedAdminUserId = id
+  if (typeof window !== "undefined") {
+    try {
+      if (id) sessionStorage.setItem("smarterp_admin_verified_uid", id)
+      else sessionStorage.removeItem("smarterp_admin_verified_uid")
+    } catch {}
+  }
+}
+
 export function AdminLayout({ children }: AdminLayoutProps) {
   const parentCtx = useContext(AdminNavigationContext)
   if (parentCtx.isInsideAdminLayout) {
@@ -57,7 +77,7 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
   const { user, isLoading } = useAuth()
   const userId = user?.id
   const [platformAccess, setPlatformAccess] = useState<'checking' | 'allowed' | 'denied' | 'unavailable'>(() =>
-    userId && verifiedAdminUserId === String(userId) ? 'allowed' : 'checking'
+    userId && getStoredVerifiedAdminId() === String(userId) ? 'allowed' : 'checking'
   )
   const [accessRetry, setAccessRetry] = useState(0)
   const [isSuperAdminContext, setIsSuperAdminContext] = useState(() =>
@@ -101,19 +121,20 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
 
   // The API is authoritative because it also supports the configured platform-admin email exception.
   useEffect(() => {
+    if (!mounted) return
     if (!isSuperAdminContext) {
-      verifiedAdminUserId = null
+      setStoredVerifiedAdminId(null)
       setPlatformAccess('denied')
       return
     }
     if (isLoading) return
     if (!userId) {
-      verifiedAdminUserId = null
+      setStoredVerifiedAdminId(null)
       setPlatformAccess('denied')
       router.replace("/superadmin/login")
       return
     }
-    if (verifiedAdminUserId === String(userId) && accessRetry === 0) {
+    if (getStoredVerifiedAdminId() === String(userId) && accessRetry === 0) {
       setPlatformAccess('allowed')
       return
     }
@@ -124,16 +145,16 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
       .then((result) => {
         if (!active) return
         if (result?.authorized) {
-          verifiedAdminUserId = String(userId)
+          setStoredVerifiedAdminId(String(userId))
           setPlatformAccess('allowed')
         } else {
-          verifiedAdminUserId = null
+          setStoredVerifiedAdminId(null)
           setPlatformAccess('denied')
         }
       })
       .catch((error: any) => {
         if (!active) return
-        verifiedAdminUserId = null
+        setStoredVerifiedAdminId(null)
         if (error?.status === 401 || error?.status === 403) {
           logger.warn("🚫 Access denied: platform admin authorization failed")
           setPlatformAccess('denied')
@@ -143,7 +164,7 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
         }
       })
     return () => { active = false }
-  }, [userId, isLoading, accessRetry, router, isSuperAdminContext])
+  }, [mounted, userId, isLoading, accessRetry, router, isSuperAdminContext])
 
   if (mounted && !isSuperAdminContext) {
     return (
@@ -153,7 +174,7 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
     )
   }
 
-  if (!mounted || isLoading || platformAccess === 'checking') {
+  if (platformAccess === 'checking' || (!mounted && !getStoredVerifiedAdminId()) || (isLoading && !getStoredVerifiedAdminId())) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-slate-50 text-slate-900 font-sans">
         <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center mb-4 shadow-sm animate-pulse">

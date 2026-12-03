@@ -159,7 +159,7 @@ export default function PaymentSuccessPage() {
   }, [isActivated, hasError])
 
   // Complete activation & redirect flow
-  const completeActivation = useCallback((planName: string) => {
+  const completeActivation = useCallback((planName: string, verifyData?: any) => {
     if (activatedRef.current) return
     activatedRef.current = true
 
@@ -173,6 +173,31 @@ export default function PaymentSuccessPage() {
 
     if (typeof window !== "undefined") {
       localStorage.removeItem("smarterp_pending_payment")
+      if (verifyData?.plan || verifyData?.invoice) {
+        sessionStorage.setItem("smarterp_plan_celebration", JSON.stringify({
+          plan: verifyData.plan || {
+            id: requestedPlanId,
+            name: planName,
+            features: {},
+            employee_limit: null,
+          },
+          invoice: verifyData.invoice || {
+            invoiceNumber: `INV-SUB-${Date.now().toString().slice(-6)}`,
+            ownerName: user?.name || "Owner",
+            ownerEmail: user?.email || "",
+            planName,
+            billingCycle: billingCycleParam,
+            originalAmount: 0,
+            discountAmount: 0,
+            amountPaid: 0,
+            paymentId,
+            orderId,
+            paidAt: new Date().toISOString(),
+          },
+          billingCycle: billingCycleParam,
+          timestamp: Date.now(),
+        }))
+      }
       window.dispatchEvent(new CustomEvent("subscription-activated"))
     }
 
@@ -183,11 +208,11 @@ export default function PaymentSuccessPage() {
       description: "Your subscription has been activated successfully.",
     })
 
-    console.log(`[Frontend] Redirecting Dashboard in 4.5s`)
+    console.log(`[Frontend] Redirecting Dashboard in 2.5s`)
     setTimeout(() => {
-      router.push("/owner")
-    }, 4500)
-  }, [launchConfetti, router, toast])
+      router.push("/owner?upgraded=1")
+    }, 2500)
+  }, [launchConfetti, router, toast, requestedPlanId, user?.name, user?.email, billingCycleParam, paymentId, orderId])
 
   // Active Verification Endpoint Execution
   const triggerActiveVerification = useCallback(async () => {
@@ -224,7 +249,7 @@ export default function PaymentSuccessPage() {
         if (verifyRes.ok || verifyRes.success) {
           const planName = verifyRes.plan?.name || (requestedPlanId === 2 ? "Professional" : "Enterprise")
           console.log(`[Subscription] Updating AI Permissions... Done!`)
-          completeActivation(planName)
+          completeActivation(planName, verifyRes)
           return
         }
       }

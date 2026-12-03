@@ -11,6 +11,7 @@ import PageTransition from './page-transition'
 import DotsLoader from '@/components/dots-loader'
 import { TrialWelcomeModal } from '@/components/trial-welcome-modal'
 import { LockedFeaturePrompt } from '@/components/locked-feature-prompt'
+import { PlanWelcomeCelebration } from '@/components/plan-welcome-celebration'
 import { DashboardTrialBanner } from '@/components/dashboard-trial-banner'
 
 import { safeLocalStorage } from "@/lib/storage"
@@ -78,6 +79,7 @@ export function OwnerLayout({ children, noPadding = false }: OwnerLayoutProps) {
       <PageTransition />
 
       <TrialWelcomeModal />
+      <PlanWelcomeCelebration />
       <LockedFeaturePrompt />
     </div>
   )

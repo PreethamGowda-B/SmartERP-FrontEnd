@@ -69,11 +69,14 @@ export function OnboardingTourModal() {
 
   useEffect(() => {
     if (!user || !mounted) return
+    if (user.role === "super_admin") return
 
     const storageKey = `smarterp_onboarding_completed_${user.id || user.company_id}`
-    const isCompleted = localStorage.getItem(storageKey)
+    const isCompleted =
+      localStorage.getItem(storageKey) === "true" ||
+      localStorage.getItem("smarterp_onboarding_completed") === "true"
 
-    // Show onboarding modal automatically on first login if not completed
+    // Show onboarding modal automatically only once on first login
     if (!isCompleted) {
       const timer = setTimeout(() => setOpen(true), 1200)
       return () => clearTimeout(timer)
@@ -95,9 +98,12 @@ export function OnboardingTourModal() {
   }
 
   const handleComplete = () => {
-    if (user) {
-      const storageKey = `smarterp_onboarding_completed_${user.id || user.company_id}`
-      localStorage.setItem(storageKey, "true")
+    if (typeof window !== "undefined") {
+      if (user) {
+        const storageKey = `smarterp_onboarding_completed_${user.id || user.company_id}`
+        localStorage.setItem(storageKey, "true")
+      }
+      localStorage.setItem("smarterp_onboarding_completed", "true")
     }
     setOpen(false)
   }
@@ -108,7 +114,7 @@ export function OnboardingTourModal() {
   const IconComponent = step.icon
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) handleComplete() }}>
       <DialogContent className="max-w-lg p-0 overflow-hidden bg-card border border-border shadow-2xl">
         <div className="sr-only">
           <DialogTitle>SmartERP Onboarding Tour</DialogTitle>

@@ -6,7 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
-import { Sparkles, CheckCircle2, Zap, Clock, ShieldCheck, ArrowRight, Minus, Loader2 } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { Sparkles, CheckCircle2, Zap, Clock, ShieldCheck, ArrowRight, Minus, Loader2, Ticket, Download, X } from "lucide-react"
+import { printSubscriptionInvoice } from "@/components/plan-welcome-celebration"
 import { useRouter } from "next/navigation"
 import Script from "next/script"
 import { useToast } from "@/hooks/use-toast"
@@ -76,7 +78,25 @@ type SubscriptionPayment = {
   amount_paise: number | string; currency: string; status: string
   provider_status?: string | null; razorpay_order_id: string
   razorpay_payment_id?: string | null; captured_at?: string | null
-  created_at: string; attempts: Array<{ status: string; created_at: string }>
+  created_at: string
+  invoice_number?: string | null
+  coupon_code?: string | null
+  discount_paise?: number | string | null
+  original_paise?: number | string | null
+  company_name?: string | null
+  attempts: Array<{ status: string; created_at: string }>
+}
+
+type AppliedCoupon = {
+  code: string
+  description?: string | null
+  discountType: string
+  discountValue: number
+  planId: number
+  billingCycle: string
+  originalAmount: number
+  discountAmount: number
+  finalAmount: number
 }
 
 export function BillingView() {
@@ -92,6 +112,11 @@ export function BillingView() {
   const [usage, setUsage] = useState<UsageInfo | null>(null)
   const [isAnnual, setIsAnnual] = useState(true)
   const [paymentHistory, setPaymentHistory] = useState<SubscriptionPayment[]>([])
+  const [couponInput, setCouponInput] = useState("")
+  const [couponLoading, setCouponLoading] = useState(false)
+  const [couponError, setCouponError] = useState<string | null>(null)
+  const [activeCouponCode, setActiveCouponCode] = useState<string | null>(null)
+  const [appliedCoupons, setAppliedCoupons] = useState<Record<number, AppliedCoupon>>({})
 
   useEffect(() => {
     async function fetchStatus() {
@@ -113,6 +138,68 @@ export function BillingView() {
     }
     fetchStatus()
   }, [])
+
+  const validateCouponAcrossPaidPlans = async (rawCode: string, annual: boolean) => {
+    const cleanCode = rawCode.trim().toUpperCase()
+    if (!cleanCode) {
+      setCouponError("Please enter a coupon code.")
+      return
+    }
+    const billingCycle = annual ? "yearly" : "monthly"
+    setCouponLoading(true)
+    setCouponError(null)
+    try {
+      const results = await Promise.allSettled([
+        apiClient<AppliedCoupon>("/api/subscription/validate-coupon", {
+          method: "POST",
+          body: JSON.stringify({ couponCode: cleanCode, planId: 2, billingCycle }),
+        }),
+        apiClient<AppliedCoupon>("/api/subscription/validate-coupon", {
+          method: "POST",
+          body: JSON.stringify({ couponCode: cleanCode, planId: 3, billingCycle }),
+        }),
+      ])
+
+      const nextApplied: Record<number, AppliedCoupon> = {}
+      let firstError: string | null = null
+
+      results.forEach((res, idx) => {
+        const pid = idx === 0 ? 2 : 3
+        if (res.status === "fulfilled" && res.value?.code) {
+          nextApplied[pid] = res.value
+        } else if (res.status === "rejected" && !firstError) {
+          firstError = res.reason?.message || "Invalid coupon code."
+        }
+      })
+
+      if (Object.keys(nextApplied).length === 0) {
+        setAppliedCoupons({})
+        setActiveCouponCode(null)
+        setCouponError(firstError || "Invalid coupon code.")
+        return
+      }
+
+      setAppliedCoupons(nextApplied)
+      setActiveCouponCode(cleanCode)
+      setCouponError(null)
+    } finally {
+      setCouponLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (activeCouponCode) {
+      validateCouponAcrossPaidPlans(activeCouponCode, isAnnual)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAnnual])
+
+  const handleRemoveCoupon = () => {
+    setCouponInput("")
+    setActiveCouponCode(null)
+    setAppliedCoupons({})
+    setCouponError(null)
+  }
 
   if (loading) {
     return (
@@ -143,10 +230,15 @@ export function BillingView() {
 
     try {
       const billingCycle = isAnnual ? 'yearly' : 'monthly'
-      
+      const appliedForPlan = appliedCoupons[planId]
+
       const orderRes = await apiClient("/api/subscription/create-order", {
         method: "POST",
-        body: JSON.stringify({ planId, billingCycle })
+        body: JSON.stringify({
+          planId,
+          billingCycle,
+          couponCode: appliedForPlan?.code || undefined,
+        })
       })
 
       if (!orderRes.id) {
@@ -180,12 +272,44 @@ export function BillingView() {
             })
 
             if (verifyRes.ok || verifyRes.success) {
+              const targetPlan = plans.find((p) => p.id === planId)
+              const resolvedPlan = verifyRes.plan || (targetPlan ? {
+                id: targetPlan.id,
+                name: targetPlan.name,
+                features: targetPlan.features,
+                employee_limit: targetPlan.employee_limit,
+              } : { id: planId, name: planId === 2 ? "Professional" : "Enterprise", features: {}, employee_limit: null })
+
+              if (typeof window !== "undefined") {
+                sessionStorage.setItem("smarterp_plan_celebration", JSON.stringify({
+                  plan: resolvedPlan,
+                  invoice: verifyRes.invoice || {
+                    invoiceNumber: `INV-SUB-${Date.now().toString().slice(-6)}`,
+                    companyName: null,
+                    ownerName: user?.name || "Owner",
+                    ownerEmail: user?.email || "",
+                    planName: resolvedPlan.name,
+                    billingCycle,
+                    originalAmount: appliedForPlan?.originalAmount ?? Number(orderRes.amount || 0) / 100,
+                    discountAmount: appliedForPlan?.discountAmount ?? 0,
+                    amountPaid: Number(orderRes.amount || 0) / 100,
+                    couponCode: appliedForPlan?.code || null,
+                    paymentId: response.razorpay_payment_id,
+                    orderId: response.razorpay_order_id,
+                    paidAt: new Date().toISOString(),
+                    expiryDate: null,
+                  },
+                  billingCycle,
+                  timestamp: Date.now(),
+                }))
+                window.dispatchEvent(new CustomEvent("subscription-activated"))
+              }
+
               toast({
-                title: "Upgrade Successful! 🎉",
-                description: "Your plan has been upgraded. Redirecting...",
+                title: `Welcome to SmartERP ${resolvedPlan.name}!`,
+                description: "Your plan is active. Taking you to your upgraded dashboard...",
               })
-              window.dispatchEvent(new CustomEvent("subscription-activated"))
-              router.push("/owner/billing?payment=verified")
+              router.push("/owner?upgraded=1")
             } else {
               throw new Error(verifyRes.message || "Verification failed")
             }
@@ -387,9 +511,66 @@ export function BillingView() {
 
         {/* Plan Comparison Board */}
         <div>
-           <div className="text-center mb-8">
+           <div className="text-center mb-6">
                <h3 className="text-xl font-bold">Choose the right plan for your business</h3>
                <p className="text-muted-foreground text-xs mt-1">No hidden fees, no surprise charges.</p>
+           </div>
+
+           {/* Promo Coupon Bar */}
+           <div className="max-w-md mx-auto mb-8">
+             {activeCouponCode && Object.keys(appliedCoupons).length > 0 ? (
+               <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 dark:border-emerald-900 dark:bg-emerald-950/30 px-3.5 py-2.5 text-xs">
+                 <div className="flex items-center gap-2 min-w-0 text-emerald-800 dark:text-emerald-300">
+                   <Ticket className="h-4 w-4 shrink-0" />
+                   <span className="truncate font-semibold">
+                     Coupon <span className="font-mono">{activeCouponCode}</span> applied to{" "}
+                     {Object.keys(appliedCoupons).length === 2
+                       ? "paid plans"
+                       : plans.find((x) => x.id === Number(Object.keys(appliedCoupons)[0]))?.name || "selected plan"}
+                   </span>
+                 </div>
+                 <Button type="button" variant="ghost" size="sm" onClick={handleRemoveCoupon} className="h-7 px-2 text-xs text-emerald-800 hover:text-rose-600">
+                   <X className="h-3.5 w-3.5 mr-1" /> Remove
+                 </Button>
+               </div>
+             ) : (
+               <div className="space-y-1.5">
+                 <div className="flex items-center gap-2">
+                   <div className="relative flex-1">
+                     <Ticket className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                     <Input
+                       type="text"
+                       placeholder="Have a promo coupon code?"
+                       value={couponInput}
+                       onChange={(e) => {
+                         setCouponInput(e.target.value.toUpperCase())
+                         if (couponError) setCouponError(null)
+                       }}
+                       onKeyDown={(e) => {
+                         if (e.key === "Enter") {
+                           e.preventDefault()
+                           validateCouponAcrossPaidPlans(couponInput, isAnnual)
+                         }
+                       }}
+                       className="h-9 pl-8 text-xs font-mono uppercase"
+                     />
+                   </div>
+                   <Button
+                     type="button"
+                     variant="secondary"
+                     size="sm"
+                     disabled={couponLoading || !couponInput.trim()}
+                     onClick={() => validateCouponAcrossPaidPlans(couponInput, isAnnual)}
+                     className="h-9 px-4 text-xs font-semibold"
+                   >
+                     {couponLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Apply"}
+                   </Button>
+                 </div>
+                 {couponError && (
+                   <p className="text-[11px] text-rose-600 font-medium text-center">{couponError}</p>
+                 )}
+               </div>
+             )}
            </div>
            
            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
@@ -397,6 +578,8 @@ export function BillingView() {
                const isCurrent = plan && !plan.is_trial && plan.id === p.id;
                const isProTrial = plan?.is_trial && p.id === 3;
                const price = isAnnual ? p.price_yearly : p.price_monthly;
+               const couponDiscount = price > 0 ? appliedCoupons[p.id] : undefined;
+               const finalDisplayPrice = couponDiscount ? couponDiscount.finalAmount : price;
                const limitSummary = p.employee_limit === null ? "Unlimited employees" : `Up to ${p.employee_limit} employees`;
                
                return (
@@ -418,11 +601,20 @@ export function BillingView() {
                             </CardTitle>
                             <CardDescription className="min-h-8 mt-1.5 text-xs">{limitSummary}</CardDescription>
                             <div className="mt-3 flex flex-col items-center justify-center">
+                                {couponDiscount && (
+                                  <span className="text-xs text-muted-foreground line-through mb-0.5">
+                                    {formatPrice(price)}
+                                  </span>
+                                )}
                                 <div className="flex items-end gap-1">
-                                    <span className="text-3xl lg:text-4xl font-extrabold tracking-tighter">{formatPrice(price)}</span>
+                                    <span className="text-3xl lg:text-4xl font-extrabold tracking-tighter">{formatPrice(finalDisplayPrice)}</span>
                                     {price > 0 && <span className="text-muted-foreground mb-1 font-medium text-xs">/ {isAnnual ? 'yr' : 'mo'}</span>}
                                 </div>
-                                {price > 0 && isAnnual && (
+                                {couponDiscount ? (
+                                    <span className="text-[10px] text-emerald-700 bg-emerald-50 dark:bg-emerald-900/30 font-semibold px-2 py-0.5 rounded mt-1.5">
+                                        {couponDiscount.code}: Save {formatPrice(couponDiscount.discountAmount)}
+                                    </span>
+                                ) : price > 0 && isAnnual && (
                                     <span className="text-[10px] text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 font-medium px-2 py-0.5 rounded mt-1.5">
                                         Equivalent to ~{formatPrice(Math.floor(p.price_yearly / 12))} / mo
                                     </span>
@@ -489,9 +681,44 @@ export function BillingView() {
                     <p className="mt-1 break-all text-muted-foreground">Order {payment.razorpay_order_id}{payment.razorpay_payment_id ? ` · Payment ${payment.razorpay_payment_id}` : ""}</p>
                     <p className="mt-1 text-muted-foreground">{new Date(payment.captured_at || payment.created_at).toLocaleString()} · {payment.attempts?.length || 0} attempt(s)</p>
                   </div>
-                  <div className="flex items-center justify-between gap-4 sm:justify-end">
+                  <div className="flex items-center justify-between gap-3 sm:justify-end">
                     <span className="font-semibold">{formatPrice(Number(payment.amount_paise) / 100)}</span>
                     <Badge variant={payment.status === "captured" ? "default" : "secondary"}>{payment.status}</Badge>
+                    {payment.status === "captured" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 px-2.5 text-[11px] gap-1"
+                        onClick={() => {
+                          const planName =
+                            payment.purpose === "trial_activation"
+                              ? "Enterprise 30-Day Trial"
+                              : plans.find((pl) => pl.id === payment.plan_id)?.name || `Plan ${payment.plan_id}`
+                          const paidAmt = Number(payment.amount_paise || 0) / 100
+                          const origAmt = payment.original_paise != null ? Number(payment.original_paise) / 100 : paidAmt
+                          const discAmt = payment.discount_paise != null ? Number(payment.discount_paise) / 100 : Math.max(0, origAmt - paidAmt)
+                          printSubscriptionInvoice({
+                            invoiceNumber: payment.invoice_number || `INV-SUB-${String(payment.id).slice(0, 8).toUpperCase()}`,
+                            companyName: payment.company_name || undefined,
+                            ownerName: user?.name || "Owner",
+                            ownerEmail: user?.email || "",
+                            planName,
+                            billingCycle: payment.billing_cycle || "monthly",
+                            originalAmount: origAmt,
+                            discountAmount: discAmt,
+                            amountPaid: paidAmt,
+                            couponCode: payment.coupon_code || null,
+                            paymentId: payment.razorpay_payment_id || null,
+                            orderId: payment.razorpay_order_id,
+                            paidAt: payment.captured_at || payment.created_at,
+                          })
+                        }}
+                      >
+                        <Download className="h-3 w-3" />
+                        Invoice
+                      </Button>
+                    )}
                   </div>
                 </li>
               ))}

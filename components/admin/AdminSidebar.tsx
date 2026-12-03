@@ -23,7 +23,8 @@ import {
   Radio,
   ExternalLink,
   ChevronDown,
-  Loader2
+  Loader2,
+  Ticket
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -106,6 +107,7 @@ export function AdminSidebar({
         { name: "Companies", icon: Building2, href: "/companies" },
         { name: "Users & IAM", icon: Users, href: "/users" },
         { name: "Subscriptions & Billing", icon: CreditCard, href: "/billing" },
+        { name: "Promo Coupons", icon: Ticket, href: "/coupons" },
       ]
     },
     {
@@ -144,7 +146,7 @@ export function AdminSidebar({
     >
       {/* Brand Header */}
       <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200/80 bg-white">
-        <a
+        <Link
           href={secretPrefix}
           onClick={() => {
             startNavigation(secretPrefix)
@@ -163,7 +165,7 @@ export function AdminSidebar({
               <span className="text-[11px] font-medium text-slate-400 truncate">Platform Control Plane</span>
             </div>
           )}
-        </a>
+        </Link>
       </div>
 
       {/* Navigation Groups */}
@@ -185,7 +187,7 @@ export function AdminSidebar({
               const isPending = isNavigating && pendingHref === normalizedHref
 
               return (
-                <a
+                <Link
                   key={item.name}
                   href={fullHref}
                   onClick={() => {
@@ -222,7 +224,7 @@ export function AdminSidebar({
                       </Badge>
                     )}
                   </div>
-                </a>
+                </Link>
               )
             })}
           </div>
@@ -245,7 +247,10 @@ export function AdminSidebar({
             <Button
               variant="ghost"
               size="icon"
-              onClick={signOut}
+              onClick={() => {
+                if (typeof window !== "undefined") sessionStorage.removeItem("smarterp_admin_verified_uid")
+                signOut()
+              }}
               title="Sign out of Super Admin"
               className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg shrink-0"
             >
@@ -256,7 +261,10 @@ export function AdminSidebar({
           <Button
             variant="ghost"
             size="icon"
-            onClick={signOut}
+            onClick={() => {
+              if (typeof window !== "undefined") sessionStorage.removeItem("smarterp_admin_verified_uid")
+              signOut()
+            }}
             title="Sign out"
             className="w-full h-9 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl"
           >

@@ -587,7 +587,11 @@ export default function EmployeeOnboardingPage() {
                       >
                         <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
                           <AlertCircle className="h-4 w-4" />
-                          <span>We couldn't find that company code.</span>
+                          <span>
+                            {validatedCompany
+                              ? "We couldn't finish connecting your workspace."
+                              : "We couldn't find that company code."}
+                          </span>
                         </div>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
                           {verificationErrorMessage || "Check the code provided by your employer and try again."}
