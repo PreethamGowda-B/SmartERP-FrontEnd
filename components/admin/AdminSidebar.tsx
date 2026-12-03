@@ -26,7 +26,6 @@ import {
   Loader2,
   Ticket
 } from "lucide-react"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
 import { Button } from "@/components/ui/button"
@@ -146,7 +145,7 @@ export function AdminSidebar({
     >
       {/* Brand Header */}
       <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200/80 bg-white">
-        <Link
+        <a
           href={secretPrefix}
           onClick={() => {
             startNavigation(secretPrefix)
@@ -165,7 +164,7 @@ export function AdminSidebar({
               <span className="text-[11px] font-medium text-slate-400 truncate">Platform Control Plane</span>
             </div>
           )}
-        </Link>
+        </a>
       </div>
 
       {/* Navigation Groups */}
@@ -187,7 +186,7 @@ export function AdminSidebar({
               const isPending = isNavigating && pendingHref === normalizedHref
 
               return (
-                <Link
+                <a
                   key={item.name}
                   href={fullHref}
                   onClick={() => {
@@ -224,7 +223,7 @@ export function AdminSidebar({
                       </Badge>
                     )}
                   </div>
-                </Link>
+                </a>
               )
             })}
           </div>

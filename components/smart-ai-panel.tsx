@@ -453,49 +453,52 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
       setConversations(convs)
       setTopActions(getTopActions(String(user.id)))
       let active = true
-      apiClient<any>("/api/ai/credits").then((credits) => {
-        if (!active || !credits) return
-        if (typeof credits.creditsRemaining === "number") {
-          setCreditsInfo({
-            creditsRemaining: credits.creditsRemaining,
-            monthlyAllocation: Number(credits.monthlyAllocation || 0),
-            planTier: String(credits.planTier || "starter"),
-          })
-        }
-      }).catch(() => {})
-      apiClient<any>("/api/ai/capabilities").then(async (capabilities) => {
-        if (!active) return
-        const serverConversations = capabilities?.conversations === true
-        setDocumentControlsEnabled(capabilities?.documents === true)
-        if (serverConversations) {
-          const page = await apiClient<any>("/api/ai/conversations?limit=50")
+      const hasTenantScope = Boolean(user?.company_id || user?.companyId) && user?.role !== "super_admin" && user?.role !== "customer"
+      if (hasTenantScope) {
+        apiClient<any>("/api/ai/credits").then((credits) => {
+          if (!active || !credits) return
+          if (typeof credits.creditsRemaining === "number") {
+            setCreditsInfo({
+              creditsRemaining: credits.creditsRemaining,
+              monthlyAllocation: Number(credits.monthlyAllocation || 0),
+              planTier: String(credits.planTier || "starter"),
+            })
+          }
+        }).catch(() => {})
+        apiClient<any>("/api/ai/capabilities").then(async (capabilities) => {
           if (!active) return
-          let serverItems = page?.items || []
-          if (serverItems.length === 0) {
-            const created = await apiClient<any>("/api/ai/conversations", { method: "POST", headers: { "Idempotency-Key": createIdempotencyKey("conv") }, body: JSON.stringify({ title: "New Conversation" }) })
+          const serverConversations = capabilities?.conversations === true
+          setDocumentControlsEnabled(capabilities?.documents === true)
+          if (serverConversations) {
+            const page = await apiClient<any>("/api/ai/conversations?limit=50")
             if (!active) return
-            serverItems = [created.conversation]
-          }
-          const firstServerConversation = serverItems[0]
-          let persistedMessages: AIMessage[] = []
-          if (firstServerConversation?.id) {
-            const opened = await apiClient<any>(`/api/ai/conversations/${encodeURIComponent(firstServerConversation.id)}?limit=100`)
-            if (!active) return
-            persistedMessages = (opened?.conversation?.messages || []).map(mapPersistedAiMessage)
-          }
-          setConversations(serverItems.map((item: any) => ({
-            id: item.id,
-            title: item.title,
-            messages: [],
-            createdAt: new Date(item.created_at || Date.now()),
-            updatedAt: new Date(item.updated_at || Date.now()),
-            portal: pathname.startsWith("/employee") ? "employee" : pathname.startsWith("/hr") ? "hr" : "owner",
-          })))
-          setActiveConvId(firstServerConversation?.id || null)
-          setMessages(persistedMessages.length ? persistedMessages : [welcomeMessage()])
-          setPersistentAiEnabled(true)
-        } else setPersistentAiEnabled(false)
-      }).catch(() => { /* Keep the working local history until the server explicitly reports ready. */ })
+            let serverItems = page?.items || []
+            if (serverItems.length === 0) {
+              const created = await apiClient<any>("/api/ai/conversations", { method: "POST", headers: { "Idempotency-Key": createIdempotencyKey("conv") }, body: JSON.stringify({ title: "New Conversation" }) })
+              if (!active) return
+              serverItems = [created.conversation]
+            }
+            const firstServerConversation = serverItems[0]
+            let persistedMessages: AIMessage[] = []
+            if (firstServerConversation?.id) {
+              const opened = await apiClient<any>(`/api/ai/conversations/${encodeURIComponent(firstServerConversation.id)}?limit=100`)
+              if (!active) return
+              persistedMessages = (opened?.conversation?.messages || []).map(mapPersistedAiMessage)
+            }
+            setConversations(serverItems.map((item: any) => ({
+              id: item.id,
+              title: item.title,
+              messages: [],
+              createdAt: new Date(item.created_at || Date.now()),
+              updatedAt: new Date(item.updated_at || Date.now()),
+              portal: pathname.startsWith("/employee") ? "employee" : pathname.startsWith("/hr") ? "hr" : "owner",
+            })))
+            setActiveConvId(firstServerConversation?.id || null)
+            setMessages(persistedMessages.length ? persistedMessages : [welcomeMessage()])
+            setPersistentAiEnabled(true)
+          } else setPersistentAiEnabled(false)
+        }).catch(() => { /* Keep the working local history until the server explicitly reports ready. */ })
+      }
       return () => { active = false }
     }
   // welcomeMessage is a render-local formatter; user identity fields and route are the stable inputs.

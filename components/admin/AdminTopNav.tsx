@@ -50,6 +50,7 @@ export function AdminTopNav({
     "companies": { title: "Company Registry", category: "Tenant & Identity" },
     "users": { title: "User & IAM Directory", category: "Tenant & Identity" },
     "billing": { title: "Subscriptions & Billing", category: "Tenant & Identity" },
+    "coupons": { title: "Promo Coupons", category: "Tenant & Identity" },
     "security": { title: "Security Operations Center", category: "Security & Intelligence" },
     "ai-operations": { title: "AI Operations & Audit", category: "Security & Intelligence" },
     "system-health": { title: "System Health & Telemetry", category: "Security & Intelligence" },

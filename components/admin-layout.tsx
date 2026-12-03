@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { ShieldCheck, ChevronLeft, ChevronRight, X, Loader2 } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
+import { getCurrentUser } from "@/lib/auth"
 import { logger } from "@/lib/logger"
 import { apiClient } from "@/lib/apiClient"
 import { AdminSidebar } from "./admin/AdminSidebar"
@@ -127,6 +128,16 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
       setPlatformAccess('denied')
       return
     }
+
+    const verifiedId = getStoredVerifiedAdminId()
+    const cachedUserId = userId || getCurrentUser()?.id
+    if (verifiedId && cachedUserId && verifiedId === String(cachedUserId) && accessRetry === 0) {
+      if (isLoading || (userId && verifiedId === String(userId))) {
+        setPlatformAccess('allowed')
+        return
+      }
+    }
+
     if (isLoading) return
     if (!userId) {
       setStoredVerifiedAdminId(null)
@@ -134,7 +145,7 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
       router.replace("/superadmin/login")
       return
     }
-    if (getStoredVerifiedAdminId() === String(userId) && accessRetry === 0) {
+    if (verifiedId === String(userId) && accessRetry === 0) {
       setPlatformAccess('allowed')
       return
     }
@@ -174,7 +185,11 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
     )
   }
 
-  if (platformAccess === 'checking' || (!mounted && !getStoredVerifiedAdminId()) || (isLoading && !getStoredVerifiedAdminId())) {
+  if (!mounted) {
+    return <div className="h-screen w-full bg-slate-50" aria-hidden="true" />
+  }
+
+  if (platformAccess === 'checking' || (isLoading && !getStoredVerifiedAdminId())) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-slate-50 text-slate-900 font-sans">
         <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center mb-4 shadow-sm animate-pulse">
