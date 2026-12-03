@@ -341,11 +341,13 @@ export function SmartAIPanel() {
     pathname === "/customer/verify-otp" ||
     pathname === "/customer/onboarding" ||
     pathname === "/customer/onboarding-wizard" ||
+    pathname === "/employee/onboarding" ||
     pathname.startsWith("/auth") ||
     pathname === "/privacy" ||
     pathname === "/terms"
 
-  if (isPublicPage || !user || !hasAIAccess) return null
+  const missingCompany = Boolean(user && user.role !== "super_admin" && !user.company_id && !user.companyId)
+  if (isPublicPage || !user || !hasAIAccess || missingCompany) return null
   return <SmartAIPanelInner user={user} pathname={pathname} />
 }
 

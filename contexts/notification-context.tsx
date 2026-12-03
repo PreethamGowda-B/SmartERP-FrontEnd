@@ -104,6 +104,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       return
     }
     if (isLoading || !user || !getAuthToken()) return
+    if (user.role !== "super_admin" && !user.company_id && !user.companyId) return
     try {
       const data = await apiClient("/api/notifications")
       if (notificationOwnerKeyRef.current !== notificationOwnerKey) return
@@ -197,7 +198,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         setIsConnected(false)
         return
       }
-      if (!userRef.current) {
+      const activeUser = userRef.current
+      if (!activeUser || (activeUser.role !== "super_admin" && !activeUser.company_id && !activeUser.companyId)) {
         if (sseConnectionRef.current) {
           sseConnectionRef.current.close()
           sseConnectionRef.current = null
