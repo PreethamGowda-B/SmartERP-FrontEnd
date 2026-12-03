@@ -182,13 +182,13 @@ function PlanWelcomeCelebrationInner() {
     confettiFiredRef.current = true
     try {
       const colors = ["#4f46e5", "#7c3aed", "#10b981", "#f59e0b", "#ec4899", "#3b82f6"]
-      confetti({ particleCount: 90, angle: 60, spread: 70, origin: { x: 0, y: 0.65 }, colors, startVelocity: 45 })
-      confetti({ particleCount: 90, angle: 120, spread: 70, origin: { x: 1, y: 0.65 }, colors, startVelocity: 45 })
+      confetti({ particleCount: 95, angle: 60, spread: 75, origin: { x: 0, y: 0.65 }, colors, startVelocity: 48, zIndex: 9999 })
+      confetti({ particleCount: 95, angle: 120, spread: 75, origin: { x: 1, y: 0.65 }, colors, startVelocity: 48, zIndex: 9999 })
       setTimeout(() => {
-        confetti({ particleCount: 130, spread: 110, origin: { x: 0.5, y: 0.35 }, colors, scalar: 1.15, startVelocity: 38 })
+        confetti({ particleCount: 140, spread: 115, origin: { x: 0.5, y: 0.35 }, colors, scalar: 1.15, startVelocity: 40, zIndex: 9999 })
       }, 450)
       setTimeout(() => {
-        confetti({ particleCount: 80, spread: 140, origin: { x: 0.5, y: 0.5 }, colors: ["#f59e0b", "#fbbf24", "#ffffff", "#4f46e5"], scalar: 1.25 })
+        confetti({ particleCount: 90, spread: 145, origin: { x: 0.5, y: 0.5 }, colors: ["#f59e0b", "#fbbf24", "#ffffff", "#4f46e5"], scalar: 1.25, zIndex: 9999 })
       }, 1100)
     } catch {}
   }, [])

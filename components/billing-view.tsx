@@ -152,11 +152,11 @@ export function BillingView() {
       const results = await Promise.allSettled([
         apiClient<AppliedCoupon>("/api/subscription/validate-coupon", {
           method: "POST",
-          body: JSON.stringify({ couponCode: cleanCode, planId: 2, billingCycle }),
+          body: JSON.stringify({ code: cleanCode, couponCode: cleanCode, planId: 2, billingCycle }),
         }),
         apiClient<AppliedCoupon>("/api/subscription/validate-coupon", {
           method: "POST",
-          body: JSON.stringify({ couponCode: cleanCode, planId: 3, billingCycle }),
+          body: JSON.stringify({ code: cleanCode, couponCode: cleanCode, planId: 3, billingCycle }),
         }),
       ])
 
@@ -224,6 +224,68 @@ export function BillingView() {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(price)
   }
 
+  const triggerDashboardCelebration = ({
+    verifiedRes,
+    planId,
+    billingCycle,
+    amountPaidRupees,
+    originalAmountRupees,
+    discountAmountRupees,
+    couponCode,
+    paymentId,
+    orderId,
+    toastTitle,
+    toastDescription,
+  }: {
+    verifiedRes: any
+    planId: number
+    billingCycle: string
+    amountPaidRupees: number
+    originalAmountRupees?: number
+    discountAmountRupees?: number
+    couponCode?: string | null
+    paymentId?: string
+    orderId?: string
+    toastTitle: string
+    toastDescription: string
+  }) => {
+    const targetPlan = plans.find((p) => p.id === planId)
+    const resolvedPlan = verifiedRes?.plan || (targetPlan ? {
+      id: targetPlan.id,
+      name: targetPlan.name,
+      features: targetPlan.features,
+      employee_limit: targetPlan.employee_limit,
+    } : { id: planId, name: planId === 2 ? "Professional" : "Enterprise", features: {}, employee_limit: null })
+
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("smarterp_plan_celebration", JSON.stringify({
+        plan: resolvedPlan,
+        invoice: verifiedRes?.invoice || {
+          invoiceNumber: `INV-SUB-${Date.now().toString().slice(-6)}`,
+          companyName: null,
+          ownerName: user?.name || "Owner",
+          ownerEmail: user?.email || "",
+          planName: resolvedPlan.name,
+          billingCycle,
+          originalAmount: originalAmountRupees ?? amountPaidRupees,
+          discountAmount: discountAmountRupees ?? 0,
+          amountPaid: amountPaidRupees,
+          couponCode: couponCode || null,
+          paymentId: paymentId || null,
+          orderId: orderId || null,
+          paidAt: new Date().toISOString(),
+          expiryDate: null,
+        },
+        billingCycle,
+        timestamp: Date.now(),
+      }))
+      window.dispatchEvent(new CustomEvent("subscription-activated"))
+    }
+
+    toast({ title: toastTitle, description: toastDescription })
+    router.push("/owner?upgraded=1")
+  }
+
   const handleUpgrade = async (planId: number) => {
     if (upgrading) return
     setUpgrading(true)
@@ -272,44 +334,20 @@ export function BillingView() {
             })
 
             if (verifyRes.ok || verifyRes.success) {
-              const targetPlan = plans.find((p) => p.id === planId)
-              const resolvedPlan = verifyRes.plan || (targetPlan ? {
-                id: targetPlan.id,
-                name: targetPlan.name,
-                features: targetPlan.features,
-                employee_limit: targetPlan.employee_limit,
-              } : { id: planId, name: planId === 2 ? "Professional" : "Enterprise", features: {}, employee_limit: null })
-
-              if (typeof window !== "undefined") {
-                sessionStorage.setItem("smarterp_plan_celebration", JSON.stringify({
-                  plan: resolvedPlan,
-                  invoice: verifyRes.invoice || {
-                    invoiceNumber: `INV-SUB-${Date.now().toString().slice(-6)}`,
-                    companyName: null,
-                    ownerName: user?.name || "Owner",
-                    ownerEmail: user?.email || "",
-                    planName: resolvedPlan.name,
-                    billingCycle,
-                    originalAmount: appliedForPlan?.originalAmount ?? Number(orderRes.amount || 0) / 100,
-                    discountAmount: appliedForPlan?.discountAmount ?? 0,
-                    amountPaid: Number(orderRes.amount || 0) / 100,
-                    couponCode: appliedForPlan?.code || null,
-                    paymentId: response.razorpay_payment_id,
-                    orderId: response.razorpay_order_id,
-                    paidAt: new Date().toISOString(),
-                    expiryDate: null,
-                  },
-                  billingCycle,
-                  timestamp: Date.now(),
-                }))
-                window.dispatchEvent(new CustomEvent("subscription-activated"))
-              }
-
-              toast({
-                title: `Welcome to SmartERP ${resolvedPlan.name}!`,
-                description: "Your plan is active. Taking you to your upgraded dashboard...",
+              const planLabel = verifyRes?.plan?.name || plans.find((p) => p.id === planId)?.name || "Paid"
+              triggerDashboardCelebration({
+                verifiedRes: verifyRes,
+                planId,
+                billingCycle,
+                amountPaidRupees: Number(orderRes.amount || 0) / 100,
+                originalAmountRupees: appliedForPlan?.originalAmount,
+                discountAmountRupees: appliedForPlan?.discountAmount,
+                couponCode: appliedForPlan?.code || null,
+                paymentId: response.razorpay_payment_id,
+                orderId: response.razorpay_order_id,
+                toastTitle: `Welcome to SmartERP ${planLabel}!`,
+                toastDescription: "Your plan is active. Taking you to your upgraded dashboard...",
               })
-              router.push("/owner?upgraded=1")
             } else {
               throw new Error(verifyRes.message || "Verification failed")
             }
@@ -372,13 +410,18 @@ export function BillingView() {
               })
             })
             if (!verified?.success) throw new Error(verified?.message || "Payment verification is pending")
-            window.dispatchEvent(new CustomEvent("subscription-activated"))
-            toast({ title: "30-day trial activated", description: "Your ₹1 payment was verified. The trial will not automatically renew." })
-            const status = await apiClient("/api/subscription/status")
-            setPlan(status.plan)
-            setUsage(status.usage)
-            setTrialEligible(Boolean(status.trial_eligible))
-            setSubscriptionStatus(status.subscription_status || "trial")
+            triggerDashboardCelebration({
+              verifiedRes: verified,
+              planId: 3,
+              billingCycle: "trial",
+              amountPaidRupees: 1,
+              originalAmountRupees: 1,
+              discountAmountRupees: 0,
+              paymentId: response.razorpay_payment_id,
+              orderId: response.razorpay_order_id,
+              toastTitle: "30-day Enterprise trial activated!",
+              toastDescription: "Your ₹1 payment was verified. Opening your upgraded dashboard...",
+            })
           } catch (error: any) {
             toast({ title: "Trial payment verification pending", description: error?.message || "Refresh billing status or retry verification.", variant: "destructive" })
           } finally { setUpgrading(false) }

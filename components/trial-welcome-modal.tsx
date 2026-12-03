@@ -26,6 +26,7 @@ export function TrialWelcomeModal({ onConfirm }: { onConfirm?: () => void }) {
 
   useEffect(() => {
     if (subLoading || !statusData || dismissedLocally) return
+    if (typeof window !== "undefined" && sessionStorage.getItem("smarterp_plan_celebration")) return
     if (statusData.is_first_login && (statusData.plan?.is_trial || statusData.trial_eligible)) {
       setTrialEligible(Boolean(statusData.trial_eligible))
       setIsOpen(true)
