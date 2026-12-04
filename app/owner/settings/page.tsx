@@ -1,7 +1,7 @@
 "use client"
 import { getApiOrigin } from "@/lib/api-environment.mjs";
 
-import { useState, useEffect, useCallback, Suspense } from "react"
+import { useState, useEffect, useCallback, useRef, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useToast } from "@/hooks/use-toast"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -26,6 +26,7 @@ import Link from "next/link"
 
 import { getAuthToken, apiClient } from "@/lib/apiClient"
 import { logger } from "@/lib/logger"
+import { completeStaffPasswordReset, validateStaffPasswordResetForm } from "@/lib/password-reset-flow.mjs"
 
 const API = getApiOrigin()
 
@@ -111,6 +112,16 @@ function SettingsContent() {
   const [passwords, setPasswords] = useState({ current: "", newPw: "", confirm: "" })
   const [showPw, setShowPw] = useState(false)
   const [savingPw, setSavingPw] = useState(false)
+  const [securityTab, setSecurityTab] = useState<"current" | "otp">("current")
+  const [resetOtp, setResetOtp] = useState("")
+  const [resetToken, setResetToken] = useState("")
+  const [resetPw, setResetPw] = useState("")
+  const [resetConfirm, setResetConfirm] = useState("")
+  const [resetOtpSent, setResetOtpSent] = useState(false)
+  const [sendingResetOtp, setSendingResetOtp] = useState(false)
+  const [resettingPw, setResettingPw] = useState(false)
+  const [passwordSuccessMessage, setPasswordSuccessMessage] = useState("")
+  const resetSubmitLock = useRef(false)
 
   // ── Invite / Company ID ───────────────────────────────────────────────────
   const [inviteLink, setInviteLink] = useState("")
@@ -262,19 +273,82 @@ function SettingsContent() {
     handleSaveNotifPrefs(updated)
   }
 
+  const handleSendResetOtp = async () => {
+    if (!user?.email) {
+      return toast({ title: "Email not found", description: "Could not identify your registered email.", variant: "destructive" })
+    }
+    setSendingResetOtp(true)
+    try {
+      await apiClient("/api/auth/request-password-reset-otp", {
+        method: "POST",
+      })
+      setResetOtpSent(true)
+      setResetOtp("")
+      setResetToken("")
+      toast({ title: "Verification code sent", description: `A new code was sent to your account email: ${user.email}.` })
+    } catch (err: any) {
+      toast({ title: "Failed to send OTP", description: err.message || "Please try again later.", variant: "destructive" })
+    } finally {
+      setSendingResetOtp(false)
+    }
+  }
+
+  const handleResetPasswordWithOtp = async () => {
+    if (resetSubmitLock.current) return
+    const validationError = validateStaffPasswordResetForm({
+      otp: resetOtp,
+      password: resetPw,
+      confirmation: resetConfirm,
+      resetToken,
+    })
+    if (validationError) {
+      return toast({ title: "Check the password reset form", description: validationError, variant: "destructive" })
+    }
+
+    resetSubmitLock.current = true
+    setResettingPw(true)
+    setPasswordSuccessMessage("")
+    try {
+      await completeStaffPasswordReset({
+        request: apiClient,
+        email: user?.email || "",
+        otp: resetOtp.trim(),
+        password: resetPw,
+        resetToken,
+        onVerified: setResetToken,
+      })
+
+      setPasswordSuccessMessage("Your password was changed successfully. You can use the new password the next time you sign in.")
+      toast({ title: "Password changed", description: "Your new password is ready to use." })
+      setResetOtp("")
+      setResetToken("")
+      setResetPw("")
+      setResetConfirm("")
+      setResetOtpSent(false)
+      setSecurityTab("current")
+    } catch (err: any) {
+      toast({ title: "Password reset failed", description: err.message || "The code may be incorrect or expired. Please try again.", variant: "destructive" })
+    } finally {
+      resetSubmitLock.current = false
+      setResettingPw(false)
+    }
+  }
+
   const handleChangePassword = async () => {
     if (passwords.newPw !== passwords.confirm) {
       return toast({ title: "Passwords don't match", variant: "destructive" })
     }
-    if (passwords.newPw.length < 6) {
-      return toast({ title: "Password too short", description: "At least 6 characters required", variant: "destructive" })
+    if (passwords.newPw.length < 8) {
+      return toast({ title: "Password too short", description: "At least 8 characters required", variant: "destructive" })
     }
     setSavingPw(true)
+    setPasswordSuccessMessage("")
     try {
       await apiClient("/api/settings/change-password", {
         method: "PUT",
         body: JSON.stringify({ currentPassword: passwords.current, newPassword: passwords.newPw }),
       })
+      setPasswordSuccessMessage("Your password was changed successfully.")
       toast({ title: "Password changed", description: "Your password has been updated." })
       setPasswords({ current: "", newPw: "", confirm: "" })
     } catch (e: any) {
@@ -612,48 +686,141 @@ function SettingsContent() {
           {/* ── Security ── */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5" />Security</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5" />Security &amp; Password</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label>Current Password</Label>
-                <div className="relative">
-                  <Input
-                    type={showPw ? "text" : "password"}
-                    value={passwords.current}
-                    onChange={(e) => setPasswords((p) => ({ ...p, current: e.target.value }))}
-                    placeholder="Enter current password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPw((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
+              {passwordSuccessMessage && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+                >
+                  <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{passwordSuccessMessage}</span>
                 </div>
+              )}
+              <div className="flex rounded-lg bg-muted p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setSecurityTab("current")}
+                  className={`flex-1 py-1.5 rounded-md font-semibold transition-all ${
+                    securityTab === "current"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Change Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSecurityTab("otp")
+                    if (!resetOtpSent) handleSendResetOtp()
+                  }}
+                  className={`flex-1 py-1.5 rounded-md font-semibold transition-all ${
+                    securityTab === "otp"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Reset via Email OTP
+                </button>
               </div>
-              <div className="space-y-2">
-                <Label>New Password</Label>
-                <Input
-                  type="password"
-                  value={passwords.newPw}
-                  onChange={(e) => setPasswords((p) => ({ ...p, newPw: e.target.value }))}
-                  placeholder="Min 6 characters"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Confirm New Password</Label>
-                <Input
-                  type="password"
-                  value={passwords.confirm}
-                  onChange={(e) => setPasswords((p) => ({ ...p, confirm: e.target.value }))}
-                  placeholder="Repeat new password"
-                />
-              </div>
-              <Button onClick={handleChangePassword} disabled={savingPw || !passwords.current || !passwords.newPw}>
-                {savingPw ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Changing…</> : "Change Password"}
-              </Button>
+
+              {securityTab === "current" ? (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Current Password</Label>
+                    <div className="relative">
+                      <Input
+                        type={showPw ? "text" : "password"}
+                        value={passwords.current}
+                        onChange={(e) => setPasswords((p) => ({ ...p, current: e.target.value }))}
+                        placeholder="Enter current password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPw((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      >
+                        {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>New Password</Label>
+                    <Input
+                      type="password"
+                      value={passwords.newPw}
+                      onChange={(e) => setPasswords((p) => ({ ...p, newPw: e.target.value }))}
+                      placeholder="Min 8 characters"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Confirm New Password</Label>
+                    <Input
+                      type="password"
+                      value={passwords.confirm}
+                      onChange={(e) => setPasswords((p) => ({ ...p, confirm: e.target.value }))}
+                      placeholder="Repeat new password"
+                    />
+                  </div>
+                  <Button onClick={handleChangePassword} disabled={savingPw || !passwords.current || !passwords.newPw}>
+                    {savingPw ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Changing…</> : "Change Password"}
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-4 p-3.5 rounded-xl bg-muted/40 border border-border/60">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-bold">Email Verification Code</Label>
+                      <button
+                        type="button"
+                        onClick={handleSendResetOtp}
+                        disabled={sendingResetOtp}
+                        className="text-xs text-primary hover:underline font-semibold"
+                      >
+                        {sendingResetOtp ? "Sending code..." : resetOtpSent ? "Resend OTP Code" : "Send OTP Code"}
+                      </button>
+                    </div>
+                    <Input
+                      type="text"
+                      maxLength={6}
+                      placeholder="Enter 6-digit OTP code"
+                      value={resetOtp}
+                      onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ""))}
+                      className="text-center font-mono font-bold tracking-widest text-base h-10"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      Sent to <span className="font-mono font-medium">{user?.email}</span>
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold">New Password</Label>
+                    <Input
+                      type="password"
+                      placeholder="8+ chars with upper, lower, number & symbol"
+                      value={resetPw}
+                      onChange={(e) => setResetPw(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold">Confirm New Password</Label>
+                    <Input
+                      type="password"
+                      placeholder="Repeat new password"
+                      value={resetConfirm}
+                      onChange={(e) => setResetConfirm(e.target.value)}
+                    />
+                  </div>
+
+                  <Button onClick={handleResetPasswordWithOtp} disabled={resettingPw || sendingResetOtp || (!resetToken && !resetOtp.trim()) || !resetPw}>
+                    {resettingPw ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Setting Password…</> : "Reset & Save Password"}
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
 

@@ -283,11 +283,22 @@ export function OwnerSidebar() {
     }
   }
 
+  useEffect(() => {
+    if (typeof document === "undefined" || !isMobileMenuOpen) return
+    const prevBodyOverflow = document.body.style.overflow
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehaviorY
+    document.body.style.overflow = "hidden"
+    document.documentElement.style.overscrollBehaviorY = "contain"
+    return () => {
+      document.body.style.overflow = prevBodyOverflow
+      document.documentElement.style.overscrollBehaviorY = prevHtmlOverscroll
+    }
+  }, [isMobileMenuOpen])
 
   return (
     <>
       {/* Mobile Header Bar */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-card/95 backdrop-blur border-b px-4 flex items-center justify-between shadow-xs">
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-card border-b px-4 flex items-center justify-between shadow-xs">
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
@@ -310,7 +321,7 @@ export function OwnerSidebar() {
       <aside
         aria-label="Owner navigation sidebar"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 bg-card border-r border-border flex flex-col transform transition-all duration-300 ease-in-out shadow-xs h-dvh overflow-visible lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 pt-14 lg:pt-0 bg-card border-r border-border flex flex-col transform transition-transform duration-300 ease-in-out shadow-xs h-dvh overflow-visible overscroll-y-contain lg:translate-x-0",
           isCollapsed ? "w-64 lg:w-20" : "w-64",
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         )}
@@ -351,7 +362,7 @@ export function OwnerSidebar() {
         <div
           ref={navRef}
           onScroll={handleNavScroll}
-          className="flex-1 min-h-0 overflow-y-auto p-3 space-y-4"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y p-3 space-y-4"
         >
           {/* Quick Search / Command Palette Trigger */}
           <button

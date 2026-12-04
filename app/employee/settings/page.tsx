@@ -209,8 +209,8 @@ export default function EmployeeSettingsPage() {
     if (passwords.newPw !== passwords.confirm) {
       return toast({ title: "Passwords don't match", variant: "destructive" })
     }
-    if (passwords.newPw.length < 6) {
-      return toast({ title: "Password too short", description: "At least 6 characters required", variant: "destructive" })
+    if (passwords.newPw.length < 8) {
+      return toast({ title: "Password too short", description: "At least 8 characters required", variant: "destructive" })
     }
     setSavingPw(true)
     setPasswordSuccessMessage("")
@@ -366,7 +366,7 @@ export default function EmployeeSettingsPage() {
                       type="password"
                       value={passwords.newPw}
                       onChange={(e) => setPasswords((p) => ({ ...p, newPw: e.target.value }))}
-                      placeholder="Min 6 characters"
+                      placeholder="Min 8 characters"
                     />
                   </div>
                   <div className="space-y-2">

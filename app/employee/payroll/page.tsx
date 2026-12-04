@@ -17,7 +17,7 @@ import { apiClient, getAuthToken } from "@/lib/apiClient"
 import { logger } from "@/lib/logger"
 import { SkeletonList } from "@/components/ui/skeleton-card"
 import { cn } from "@/lib/utils"
-import { getCompanyBranding } from "@/lib/export-utils"
+import { downloadPayslipPdf } from "@/lib/payslip-pdf"
 
 interface PayrollRecord {
   id: number
@@ -90,237 +90,7 @@ export default function EmployeePayrollPage() {
 
   // Generate Executive PDF salary report
   const generatePDF = async (payroll: PayrollRecord) => {
-    const { default: jsPDF } = await import("jspdf")
-    const doc = new jsPDF()
-    const pageW = doc.internal.pageSize.getWidth()
-    const company = getCompanyBranding()
-    const companyName = company.name || "SmartERP Enterprise"
-
-    // Colors
-    const NAVY = [15, 40, 80] as const
-    const ACCENT_BLUE = [37, 99, 235] as const
-    const BG_LIGHT = [248, 250, 252] as const
-    const TEXT_DARK = [30, 41, 59] as const
-    const TEXT_MUTED = [100, 116, 139] as const
-    const GREEN = [22, 163, 74] as const
-    const RED = [220, 38, 38] as const
-    const BORDER = [226, 232, 240] as const
-
-    const formatINR = (val: number): string => {
-      try {
-        return new Intl.NumberFormat("en-IN", {
-          style: "currency",
-          currency: "INR",
-          maximumFractionDigits: 2,
-          minimumFractionDigits: 2,
-        }).format(val)
-      } catch {
-        return `₹ ${val.toFixed(2)}`
-      }
-    }
-
-    // ── Header Banner ──────────────────────────────────────────────────────
-    doc.setFillColor(...NAVY)
-    doc.rect(0, 0, pageW, 36, "F")
-
-    // Blue Accent Bar
-    doc.setFillColor(...ACCENT_BLUE)
-    doc.rect(0, 0, pageW, 4, "F")
-
-    // Company Name
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(18)
-    doc.setTextColor(255, 255, 255)
-    doc.text(companyName.toUpperCase(), 14, 17)
-
-    // Document Subtitle
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(9)
-    doc.setTextColor(203, 213, 225)
-    doc.text("SALARY PAYSLIP & EARNINGS STATEMENT", 14, 26)
-
-    // Period Pill Badge
-    const monthName = MONTHS[payroll.payroll_month - 1] || "Month"
-    const periodText = `${monthName.toUpperCase()} ${payroll.payroll_year}`
-    doc.setFillColor(30, 58, 110)
-    doc.roundedRect(pageW - 65, 10, 51, 18, 3, 3, "F")
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(7.5)
-    doc.setTextColor(148, 163, 184)
-    doc.text("PAY PERIOD", pageW - 40, 16, { align: "center" })
-    doc.setFontSize(9)
-    doc.setTextColor(255, 255, 255)
-    doc.text(periodText, pageW - 40, 23.5, { align: "center" })
-
-    // ── Employee & Payslip Metadata Card ──────────────────────────────────
-    let y = 44
-    doc.setFillColor(...BG_LIGHT)
-    doc.setDrawColor(...BORDER)
-    doc.roundedRect(14, y, pageW - 28, 38, 3, 3, "FD")
-
-    // Col 1: Employee Details
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(8)
-    doc.setTextColor(...TEXT_MUTED)
-    doc.text("EMPLOYEE DETAILS", 20, y + 8)
-
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(11)
-    doc.setTextColor(...TEXT_DARK)
-    doc.text(payroll.employee_name || "Employee", 20, y + 16)
-
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(9)
-    doc.setTextColor(...TEXT_MUTED)
-    doc.text(payroll.employee_email || "N/A", 20, y + 23)
-
-    // Col 2: Payslip Metadata
-    const col2X = pageW / 2 + 10
-    const payslipNo = `SLIP-PAY-${payroll.payroll_year}${(payroll.payroll_month < 10 ? "0" : "") + payroll.payroll_month}-${payroll.id || Math.floor(1000 + Math.random() * 9000)}`
-
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(8)
-    doc.setTextColor(...TEXT_MUTED)
-    doc.text("STATEMENT DETAILS", col2X, y + 8)
-
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(9)
-    doc.setTextColor(...TEXT_DARK)
-    doc.text(`Payslip Ref: `, col2X, y + 16)
-    doc.setFont("helvetica", "bold")
-    doc.text(payslipNo, col2X + 22, y + 16)
-
-    doc.setFont("helvetica", "normal")
-    doc.text(`Status: `, col2X, y + 23)
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(...GREEN)
-    doc.text("PAID & DISBURSED", col2X + 13, y + 23)
-
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(8)
-    doc.setTextColor(...TEXT_MUTED)
-    doc.text(`Issued Date: ${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`, col2X, y + 30)
-
-    // ── Table Header: Earnings Breakdown ──────────────────────────────────
-    y += 46
-    doc.setFillColor(...NAVY)
-    doc.rect(14, y, pageW - 28, 10, "F")
-
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(9)
-    doc.setTextColor(255, 255, 255)
-    doc.text("EARNINGS & DEDUCTIONS BREAKDOWN", 20, y + 6.5)
-    doc.text("AMOUNT (INR)", pageW - 20, y + 6.5, { align: "right" })
-
-    y += 10
-
-    // Item rows
-    const items: { label: string; amount: number; isDeduction?: boolean }[] = [
-      { label: "Base Salary (Basic + HRA + Allowances)", amount: Number(payroll.base_salary || 0) },
-    ]
-
-    if (payroll.extra_amount > 0) {
-      items.push({ label: "Performance Bonus / Field Incentive", amount: Number(payroll.extra_amount || 0) })
-    }
-    if (payroll.salary_increment > 0) {
-      items.push({ label: "Salary Increment Adjustments", amount: Number(payroll.salary_increment || 0) })
-    }
-    if (payroll.deduction > 0) {
-      items.push({ label: "Deductions (TDS / Advance / Statutory)", amount: Number(payroll.deduction || 0), isDeduction: true })
-    }
-
-    let isZebra = false
-    items.forEach((item) => {
-      if (isZebra) {
-        doc.setFillColor(248, 250, 252)
-        doc.rect(14, y, pageW - 28, 10, "F")
-      }
-      doc.setDrawColor(...BORDER)
-      doc.line(14, y + 10, pageW - 14, y + 10)
-
-      if (item.isDeduction) {
-        doc.setTextColor(RED[0], RED[1], RED[2])
-      } else {
-        doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2])
-      }
-      doc.text(item.label, 20, y + 6.5)
-
-      doc.setFont("helvetica", "bold")
-      doc.text(
-        item.isDeduction ? `- ${formatINR(item.amount)}` : formatINR(item.amount),
-        pageW - 20,
-        y + 6.5,
-        { align: "right" }
-      )
-
-      y += 10
-      isZebra = !isZebra
-    })
-
-    // ── Net Take-Home Salary Summary Banner ──────────────────────────────
-    y += 4
-    doc.setFillColor(240, 253, 244)
-    doc.setDrawColor(187, 247, 208)
-    doc.roundedRect(14, y, pageW - 28, 16, 3, 3, "FD")
-
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(10)
-    doc.setTextColor(22, 101, 52)
-    doc.text("NET TAKE-HOME SALARY", 20, y + 10.5)
-
-    doc.setFontSize(13)
-    doc.setTextColor(22, 163, 74)
-    doc.text(formatINR(Number(payroll.total_salary || 0)), pageW - 20, y + 10.5, { align: "right" })
-
-    // ── Remarks Section ────────────────────────────────────────────────────
-    y += 24
-    if (payroll.remarks) {
-      doc.setFont("helvetica", "bold")
-      doc.setFontSize(8.5)
-      doc.setTextColor(...TEXT_MUTED)
-      doc.text("PAYROLL REMARKS & NOTES", 14, y)
-      y += 5
-
-      doc.setFont("helvetica", "normal")
-      doc.setFontSize(9)
-      doc.setTextColor(...TEXT_DARK)
-      const lines = doc.splitTextToSize(payroll.remarks, pageW - 28)
-      doc.text(lines, 14, y)
-      y += lines.length * 5 + 8
-    } else {
-      y += 4
-    }
-
-    // ── Sign-off & Stamp Section ──────────────────────────────────────────
-    y = Math.max(y, 195)
-    doc.setDrawColor(...BORDER)
-    doc.setLineWidth(0.4)
-    doc.line(14, y, pageW - 14, y)
-    y += 12
-
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(8.5)
-    doc.setTextColor(...TEXT_DARK)
-    doc.text("AUTHORIZED SIGNATORY", pageW - 20, y, { align: "right" })
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(8)
-    doc.setTextColor(...TEXT_MUTED)
-    doc.text(companyName, pageW - 20, y + 5, { align: "right" })
-    doc.text("Digitally Signed & Validated", pageW - 20, y + 9.5, { align: "right" })
-
-    doc.setFontSize(7.5)
-    doc.text("Confidential — For Employee Private Use Only", 14, y)
-    doc.text("System Generated Payslip. No signature required.", 14, y + 4.5)
-
-    // ── Footer ─────────────────────────────────────────────────────────────
-    doc.setFontSize(7.5)
-    doc.setFont("helvetica", "normal")
-    doc.setTextColor(148, 163, 184)
-    doc.text(`SmartERP® Enterprise Solutions • Generated on ${new Date().toLocaleDateString("en-IN", { dateStyle: "medium" })}`, pageW / 2, 285, { align: "center" })
-
-    // Save PDF
-    const fileName = `Payslip_${payroll.employee_name.replace(/\s+/g, '_')}_${monthName}_${payroll.payroll_year}.pdf`
-    doc.save(fileName)
+    await downloadPayslipPdf(payroll)
   }
 
   // Filter payrolls
@@ -518,11 +288,11 @@ export default function EmployeePayrollPage() {
                           <Calendar className="h-6 w-6" />
                         </div>
                         <div>
-                          <div className="flex items-center gap-2">
-                            <CardTitle className="text-xl font-extrabold tracking-tight">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <CardTitle className="text-lg sm:text-xl font-extrabold tracking-tight">
                               {monthText} {payroll.payroll_year}
                             </CardTitle>
-                            <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold px-2.5 py-0.5 rounded-full border-emerald-200">
+                            <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold px-2.5 py-0.5 rounded-full border-emerald-200 text-[10px] sm:text-xs">
                               <CheckCircle2 className="h-3 w-3 mr-1" /> PAID & DISBURSED
                             </Badge>
                           </div>

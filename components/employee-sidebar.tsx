@@ -140,6 +140,19 @@ export function EmployeeSidebar() {
     setOpenGroups((prev) => ({ ...prev, [name]: !prev[name] }))
   }
 
+  // Prevent browser pull-to-refresh and background scroll while mobile drawer is open
+  useEffect(() => {
+    if (typeof document === "undefined" || !isMobileMenuOpen) return
+    const prevBodyOverflow = document.body.style.overflow
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehaviorY
+    document.body.style.overflow = "hidden"
+    document.documentElement.style.overscrollBehaviorY = "contain"
+    return () => {
+      document.body.style.overflow = prevBodyOverflow
+      document.documentElement.style.overscrollBehaviorY = prevHtmlOverscroll
+    }
+  }, [isMobileMenuOpen])
+
   const handleSignOut = async () => {
     await signOut()
     window.location.href = "/"
@@ -157,7 +170,7 @@ export function EmployeeSidebar() {
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed inset-y-0 left-0 z-40 bg-card/95 backdrop-blur-md border-r border-border transform transition-all duration-300 ease-in-out lg:translate-x-0 flex flex-col h-full overflow-visible",
+          "fixed inset-y-0 left-0 z-40 bg-card lg:bg-card/95 lg:backdrop-blur-md border-r border-border transform transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-dvh overflow-visible overscroll-y-contain",
           isCollapsed ? "w-64 lg:w-20" : "w-64",
           isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full",
         )}
@@ -198,7 +211,7 @@ export function EmployeeSidebar() {
         </div>
 
         {/* Navigation Categories */}
-        <nav className="flex-1 p-3 space-y-3 overflow-y-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+        <nav className="flex-1 min-h-0 p-3 space-y-3 overflow-y-auto overscroll-y-contain touch-pan-y scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
           {/* Quick Search / Command Palette Trigger */}
           <button
             type="button"

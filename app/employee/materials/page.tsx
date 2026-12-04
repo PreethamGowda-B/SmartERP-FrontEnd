@@ -137,20 +137,20 @@ function EmployeeMaterialsPageContent() {
     <EmployeeLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="text-2xl font-black tracking-tight text-foreground">Materials & Supplies Command Center</h1>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground">Materials & Supplies Command Center</h1>
             <p className="text-xs text-muted-foreground mt-0.5">
               Request field tools, track fulfillment status, and inspect live company inventory levels.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => fetchRequests(true)} disabled={refreshing} className="h-9 text-xs font-bold rounded-xl">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <Button variant="outline" size="sm" onClick={() => fetchRequests(true)} disabled={refreshing} className="h-9 text-xs font-bold rounded-xl flex-1 sm:flex-none">
               <RefreshCw className={cn("h-3.5 w-3.5 mr-1.5", refreshing && "animate-spin")} />
               Sync Supplies
             </Button>
-            <Button size="sm" onClick={() => setIsFormOpen(true)} className="h-9 text-xs font-bold rounded-xl bg-primary text-primary-foreground">
+            <Button size="sm" onClick={() => setIsFormOpen(true)} className="h-9 text-xs font-bold rounded-xl bg-primary text-primary-foreground flex-1 sm:flex-none">
               <Plus className="h-4 w-4 mr-1.5" />
               New Material Request
             </Button>
@@ -158,18 +158,18 @@ function EmployeeMaterialsPageContent() {
         </div>
 
         {/* Tab Navigation Switcher */}
-        <div className="flex items-center gap-1.5 p-1.5 bg-card rounded-2xl border border-border/70 shadow-xs">
+        <div className="grid grid-cols-2 sm:inline-flex items-stretch sm:items-center gap-1.5 p-1.5 bg-card rounded-2xl border border-border/70 shadow-xs w-full sm:w-auto max-w-full">
           <Button
             variant={activeTab === "requests" ? "default" : "ghost"}
             size="sm"
-            className={cn("h-8 text-xs font-bold rounded-xl px-4", activeTab === "requests" && "shadow-xs")}
+            className={cn("h-auto min-h-9 py-1.5 px-2.5 sm:px-4 text-[11px] sm:text-xs font-bold rounded-xl whitespace-normal sm:whitespace-nowrap justify-center text-center leading-tight", activeTab === "requests" && "shadow-xs")}
             onClick={() => setActiveTab("requests")}
           >
             <Package className="h-3.5 w-3.5 mr-1.5 shrink-0" />
-            Material Requests ({requests.length})
+            <span>Requests ({requests.length})</span>
             {pendingCount > 0 && (
-              <span className="ml-1.5 px-1.5 py-0.2 rounded-full bg-amber-600 text-white text-[9px] font-black">
-                {pendingCount} pending
+              <span className="ml-1.5 px-1.5 py-0.2 rounded-full bg-amber-600 text-white text-[9px] font-black shrink-0">
+                {pendingCount}
               </span>
             )}
           </Button>
@@ -177,11 +177,11 @@ function EmployeeMaterialsPageContent() {
           <Button
             variant={activeTab === "inventory" ? "default" : "ghost"}
             size="sm"
-            className={cn("h-8 text-xs font-bold rounded-xl px-4", activeTab === "inventory" && "shadow-xs")}
+            className={cn("h-auto min-h-9 py-1.5 px-2.5 sm:px-4 text-[11px] sm:text-xs font-bold rounded-xl whitespace-normal sm:whitespace-nowrap justify-center text-center leading-tight", activeTab === "inventory" && "shadow-xs")}
             onClick={() => setActiveTab("inventory")}
           >
             <Box className="h-3.5 w-3.5 mr-1.5 shrink-0" />
-            Stock Viewer (Live Inventory)
+            <span>Stock Viewer</span>
           </Button>
         </div>
 
@@ -252,10 +252,10 @@ function EmployeeMaterialsPageContent() {
 
         {/* TAB 2: Live Stock Viewer */}
         {activeTab === "inventory" && (
-          <Card className="rounded-2xl border border-border/70 p-5 space-y-4">
+          <Card className="rounded-2xl border border-border/70 p-3 sm:p-5 space-y-4 overflow-hidden">
             <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-extrabold text-base text-foreground">Live Company Inventory Stock</h3>
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-sm sm:text-base text-foreground">Live Company Inventory Stock</h3>
                 <p className="text-xs text-muted-foreground">Read-only view of stock quantities available in warehouse for dispatch.</p>
               </div>
             </div>

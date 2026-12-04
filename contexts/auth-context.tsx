@@ -28,9 +28,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const currentUser = getCurrentUser()
         const pathname = typeof window !== "undefined" ? window.location.pathname : ""
+        const search = typeof window !== "undefined" ? window.location.search : ""
         const isPublic = isPublicRoute(pathname)
+        const isExplicitSignup = pathname.startsWith("/auth") && new URLSearchParams(search).get("mode") === "signup"
         const at = getAccessToken()
         const rt = getRefreshToken()
+
+        // 0. If user explicitly opened the signup flow, render the form immediately
+        // without blocking on background session/token checks.
+        if (isExplicitSignup) {
+          if (isMounted) {
+            setUser(null)
+            setIsLoading(false)
+          }
+          return
+        }
 
         // 1. If no user or tokens exist in storage, resolve loading immediately
         if (!currentUser && !at && !rt) {
@@ -42,9 +54,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         // 2. If on a public page and tokens are missing or already expired, clear stale cache
+        // without blocking UI render on the network logout call.
         if (isPublic && (!at || isTokenExpired(at)) && !rt) {
           if (currentUser) {
-            await signOut()
+            void signOut()
           }
           if (isMounted) {
             setUser(null)

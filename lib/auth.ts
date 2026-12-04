@@ -130,25 +130,12 @@ export const signIn = async (email: string, password: string): Promise<User | nu
 
 
 export const signOut = async (): Promise<void> => {
-  try {
-    const apiUrl = getApiOrigin()
-    await fetch(`${apiUrl}/api/auth/logout`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      mode: "cors",
-    }).catch(() => {
-      // Ignore errors during logout
-    })
-  } catch (error) {
-    logger.error("Logout error:", error)
-  }
-
   clearTokens()
   safeLocalStorage.removeItem("smarterp_user")
   safeLocalStorage.removeItem("smarterp_admin_user")
   if (typeof window !== "undefined") {
     try { sessionStorage.removeItem("smarterp_dismiss_sub_card"); } catch {}
+    try { sessionStorage.removeItem("smarterp_admin_verified_uid"); } catch {}
     try {
       const keysToRemove: string[] = []
       for (let i = 0; i < localStorage.length; i++) {
@@ -159,11 +146,32 @@ export const signOut = async (): Promise<void> => {
       }
       keysToRemove.forEach((k) => localStorage.removeItem(k))
     } catch {}
+
+    // ✅ Notify Android bridge to clear native session immediately
+    if ((window as any).Android?.logout) {
+      (window as any).Android.logout()
+    }
   }
 
-  // ✅ Notify Android bridge to clear native session
-  if (typeof window !== "undefined" && (window as any).Android?.logout) {
-    (window as any).Android.logout()
+  try {
+    const apiUrl = getApiOrigin()
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 3000) : null
+    try {
+      await fetch(`${apiUrl}/api/auth/logout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        mode: "cors",
+        signal: controller?.signal,
+      }).catch(() => {
+        // Ignore errors/timeouts during logout
+      })
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId)
+    }
+  } catch (error) {
+    logger.error("Logout error:", error)
   }
 }
 

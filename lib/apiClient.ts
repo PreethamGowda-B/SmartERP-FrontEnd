@@ -410,16 +410,21 @@ export async function refreshAccessToken(targetPath?: string): Promise<string | 
     const { at } = getStorageKeys(targetPath)
     const isAdmin = at === ADMIN_AT
     let response: Response
+    const refreshController = typeof AbortController !== "undefined" ? new AbortController() : null
+    const refreshTimeoutId = refreshController ? setTimeout(() => refreshController.abort(), 12000) : null
     try {
       response = await fetch(`${baseUrl}/api/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ refreshToken: expectedRefreshToken }),
+        signal: refreshController?.signal,
       })
     } catch {
       refreshOutcomes.set(rt, "unavailable")
       return null
+    } finally {
+      if (refreshTimeoutId) clearTimeout(refreshTimeoutId)
     }
 
     if (response.ok) {

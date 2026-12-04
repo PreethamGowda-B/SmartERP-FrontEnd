@@ -65,10 +65,10 @@ export function EmployeeLayout({ children }: EmployeeLayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
+    <div className="min-h-screen bg-background overflow-x-clip">
       <EmployeeSidebar />
       <div className={cn("flex flex-col min-h-screen min-w-0 w-full transition-[padding] duration-300", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
-        <header className="h-16 border-b border-border/50 flex items-center justify-between pl-16 pr-3 sm:px-8 bg-background/50 backdrop-blur-md sticky top-0 z-40">
+        <header className="h-16 border-b border-border/50 flex items-center justify-between pl-16 pr-3 sm:px-8 bg-background/95 lg:backdrop-blur-md sticky top-0 z-40">
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
              <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-secondary/50 border border-border/50 shadow-inner min-w-0">
               <div className={cn(

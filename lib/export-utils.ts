@@ -76,7 +76,8 @@ export function getCompanyBranding(providedName?: string): { name: string; logo_
 
         if (raw.startsWith("{")) {
           const parsed = JSON.parse(raw)
-          name = parsed.legal_name || parsed.company_name || parsed.companyName || parsed.name || parsed.company?.name || ""
+          const isUserRecord = key === "smarterp_user" || key === "smarterp_admin_user"
+          name = parsed.legal_name || parsed.company_name || parsed.companyName || parsed.company?.name || (!isUserRecord ? parsed.name : "") || ""
           logo_url = parsed.logo_url || ""
         } else {
           name = raw

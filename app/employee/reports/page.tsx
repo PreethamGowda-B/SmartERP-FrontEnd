@@ -34,16 +34,16 @@ async function fetchReport(endpoint: string, period: string) {
 
 function StatCard({ icon: Icon, label, value, sub, color = "text-primary" }: any) {
     return (
-        <Card className="bg-white border border-slate-200/80 shadow-xs">
-            <CardContent className="p-4 sm:p-5">
-                <div className="flex items-start gap-3">
-                    <div className={`p-2 rounded-lg bg-slate-100/80 ${color}`}>
-                        <Icon className="h-5 w-5" />
+        <Card className="bg-white border border-slate-200/80 shadow-xs min-w-0">
+            <CardContent className="p-3 sm:p-5">
+                <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
+                    <div className={`p-1.5 sm:p-2 rounded-lg bg-slate-100/80 shrink-0 ${color}`}>
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
-                    <div>
-                        <p className="text-xs font-medium text-slate-500">{label}</p>
-                        <p className="text-2xl font-bold tracking-tight text-slate-900">{value ?? "—"}</p>
-                        {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+                    <div className="min-w-0 flex-1">
+                        <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">{label}</p>
+                        <p className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">{value ?? "—"}</p>
+                        {sub && <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">{sub}</p>}
                     </div>
                 </div>
             </CardContent>
@@ -148,16 +148,16 @@ export default function EmployeeReportsPage() {
 
     return (
         <EmployeeLayout>
-            <div className="p-6 space-y-6">
+            <div className="space-y-4 sm:space-y-6">
                 {/* Header */}
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Reports</h1>
-                        <p className="text-slate-500 text-sm mt-1">Your personal work history and performance stats</p>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">My Reports</h1>
+                        <p className="text-slate-500 text-xs sm:text-sm mt-1">Your personal work history and performance stats</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                         <Select value={period} onValueChange={setPeriod}>
-                            <SelectTrigger className="w-40 bg-white border-slate-200">
+                            <SelectTrigger className="flex-1 min-w-[130px] sm:flex-none sm:w-40 bg-white border-slate-200 h-9 text-xs sm:text-sm">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -167,11 +167,11 @@ export default function EmployeeReportsPage() {
                                 <SelectItem value="year">This Year</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Button variant="outline" className="bg-white border-slate-200" onClick={() => loadAll(period)} disabled={loading}>
+                        <Button variant="outline" className="bg-white border-slate-200 h-9 text-xs sm:text-sm px-3" onClick={() => loadAll(period)} disabled={loading}>
                             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
                         </Button>
-                        <Button onClick={handleExport} disabled={loading || !attendance}>
-                            <Download className="h-4 w-4 mr-2" />
+                        <Button onClick={handleExport} disabled={loading || !attendance} className="h-9 text-xs sm:text-sm px-3">
+                            <Download className="h-4 w-4 mr-1.5" />
                             Export
                         </Button>
                     </div>
@@ -198,7 +198,7 @@ export default function EmployeeReportsPage() {
                 {!loading && attendance && (
                     <>
                         {/* Summary Cards */}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                             <StatCard icon={Clock} label="Hours Worked" value={`${attendance.summary?.total_hours}h`} sub={`avg ${attendance.summary?.avg_hours}h/day`} color="text-blue-500" />
                             <StatCard icon={CheckCircle2} label="Days Present" value={attendance.summary?.days_present} sub={`${attendance.summary?.late_count} times late`} color="text-green-500" />
                             <StatCard icon={BarChart3} label="Jobs Completed" value={jobs?.summary?.completed} sub={`of ${jobs?.summary?.total} assigned`} color="text-purple-500" />
@@ -207,14 +207,14 @@ export default function EmployeeReportsPage() {
 
                         <Tabs value={activeTab} onValueChange={setActiveTab}>
                             <TabsList className="grid grid-cols-3 w-full">
-                                <TabsTrigger value="attendance"><Clock className="h-3.5 w-3.5 mr-1.5" />Attendance</TabsTrigger>
-                                <TabsTrigger value="jobs"><BarChart3 className="h-3.5 w-3.5 mr-1.5" />Jobs</TabsTrigger>
-                                <TabsTrigger value="materials"><ClipboardList className="h-3.5 w-3.5 mr-1.5" />Materials</TabsTrigger>
+                                <TabsTrigger value="attendance" className="text-xs sm:text-sm px-1.5 sm:px-3"><Clock className="h-3.5 w-3.5 mr-1 sm:mr-1.5 shrink-0" /><span className="truncate">Attendance</span></TabsTrigger>
+                                <TabsTrigger value="jobs" className="text-xs sm:text-sm px-1.5 sm:px-3"><BarChart3 className="h-3.5 w-3.5 mr-1 sm:mr-1.5 shrink-0" /><span className="truncate">Jobs</span></TabsTrigger>
+                                <TabsTrigger value="materials" className="text-xs sm:text-sm px-1.5 sm:px-3"><ClipboardList className="h-3.5 w-3.5 mr-1 sm:mr-1.5 shrink-0" /><span className="truncate">Materials</span></TabsTrigger>
                             </TabsList>
 
                             {/* ── My Attendance ── */}
                             <TabsContent value="attendance" className="mt-4 space-y-4">
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                                     <StatCard icon={CheckCircle2} label="Present" value={attendance.summary?.days_present} color="text-green-500" />
                                     <StatCard icon={XCircle} label="Absent" value={attendance.summary?.days_absent} color="text-red-500" />
                                     <StatCard icon={Timer} label="Half Days" value={attendance.summary?.half_days} color="text-yellow-500" />
