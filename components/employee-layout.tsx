@@ -11,6 +11,9 @@ import PageTransition from './page-transition'
 import { useLocationTracking } from "@/hooks/useLocationTracking"
 import { useNotifications } from "@/contexts/notification-context"
 import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse"
+import { MobileBottomNav } from "@/components/mobile-bottom-nav"
+import { UserAvatar } from "@/components/ui/user-avatar"
+import { safeLocalStorage } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 
 interface EmployeeLayoutProps {
@@ -38,6 +41,16 @@ export function EmployeeLayout({ children }: EmployeeLayoutProps) {
         if (typeof window !== "undefined" && window.location.pathname !== "/employee/onboarding") {
           router.push("/employee/onboarding")
         }
+      } else if (typeof window !== "undefined" && !safeLocalStorage.getItem("company_info")) {
+        import("@/lib/apiClient").then(({ apiClient }) => {
+          apiClient("/api/settings/company-info").then((c) => {
+            if (c && (c.name || c.legal_name)) {
+              safeLocalStorage.setItem("company_info", JSON.stringify(c))
+              safeLocalStorage.setItem("smarterp-company-profile", JSON.stringify(c))
+              safeLocalStorage.setItem("company_name", c.legal_name || c.name)
+            }
+          }).catch(() => {})
+        })
       }
     }
   }, [user, isLoading, router])
@@ -80,11 +93,17 @@ export function EmployeeLayout({ children }: EmployeeLayoutProps) {
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <div className="text-right hidden sm:block">
               <p className="text-xs font-black tracking-tight">{user?.name}</p>
               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{user?.role} Portal</p>
             </div>
+            <UserAvatar
+              name={user?.name}
+              email={user?.email}
+              src={(user as { avatar_url?: string | null } | null)?.avatar_url || null}
+              size="sm"
+            />
           </div>
         </header>
 
@@ -92,6 +111,7 @@ export function EmployeeLayout({ children }: EmployeeLayoutProps) {
       </div>
 
       <PageTransition />
+      <MobileBottomNav portal="employee" />
     </div>
   )
 }

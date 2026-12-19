@@ -38,6 +38,7 @@ import {
   Search,
 } from "lucide-react"
 import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse"
+import { UserAvatar } from "@/components/ui/user-avatar"
 
 export interface NavLeafItem {
   name: string
@@ -343,9 +344,12 @@ export function EmployeeSidebar() {
         <div className="p-3 border-t border-border/80 shrink-0 bg-background/50">
           <div className="p-2.5 rounded-xl bg-card border border-border/80 shadow-xs">
             <div className="flex items-center gap-2.5 mb-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
-                {user?.name?.charAt(0).toUpperCase() || "E"}
-              </div>
+              <UserAvatar
+                name={user?.name || "Employee"}
+                email={user?.email}
+                src={(user as { avatar_url?: string | null } | null)?.avatar_url || null}
+                size="sm"
+              />
               <div className={cn("flex-1 min-w-0", isCollapsed && "lg:hidden")}>
                 <p className="text-xs font-bold text-foreground truncate">{user?.name || "Employee"}</p>
                 <p className="text-[10px] text-muted-foreground truncate font-mono">

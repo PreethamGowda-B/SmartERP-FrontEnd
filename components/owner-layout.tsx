@@ -8,7 +8,6 @@ import { useAuth } from "@/contexts/auth-context"
 import { OwnerSidebar } from "@/components/owner-sidebar"
 import { useLoading } from "@/contexts/loading-context"
 import PageTransition from './page-transition'
-import DotsLoader from '@/components/dots-loader'
 import { TrialWelcomeModal } from '@/components/trial-welcome-modal'
 import { LockedFeaturePrompt } from '@/components/locked-feature-prompt'
 import { PlanWelcomeCelebration } from '@/components/plan-welcome-celebration'
@@ -91,7 +90,7 @@ function MainContent({ children, noPadding = false }: { children: React.ReactNod
     <main
       className={cn(
         "transition-opacity duration-150 ease-out",
-        isActivelyLoading ? "opacity-40" : "opacity-100",
+        isActivelyLoading ? "opacity-80" : "opacity-100",
         noPadding
           ? "p-0 pb-0 sm:pb-0 h-[calc(100dvh-3.5rem)] lg:h-dvh overflow-hidden flex flex-col flex-1 min-h-0"
           : "p-3 sm:p-4 lg:p-6 pb-24 sm:pb-28"

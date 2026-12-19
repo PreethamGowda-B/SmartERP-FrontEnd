@@ -12,6 +12,7 @@ import { User, Bell, Shield, Loader2, Eye, EyeOff, Building2, Sparkles } from "l
 import { HRLayout } from "@/components/hr-layout"
 import { DangerZoneAccountDeletion } from "@/components/danger-zone-account-deletion"
 import { ActiveSessionsCard } from "@/components/auth/ActiveSessionsCard"
+import { AvatarUploadControl } from "@/components/ui/avatar-upload-control"
 import { useAiVisibility } from "@/hooks/use-ai-visibility"
 import { apiClient } from "@/lib/apiClient"
 import { logger } from "@/lib/logger"
@@ -21,7 +22,7 @@ export default function HRSettingsPage() {
   const { toast } = useToast()
   const { isAiEnabled, setAiEnabled } = useAiVisibility()
 
-  const [profile, setProfile] = useState({ name: user?.name || "", phone: "" })
+  const [profile, setProfile] = useState({ name: user?.name || "", phone: "", avatar_url: "" as string | null })
   const [savingProfile, setSavingProfile] = useState(false)
 
   const [notifPrefs, setNotifPrefs] = useState({ email: true, push: true, sms: false })
@@ -35,7 +36,7 @@ export default function HRSettingsPage() {
     try {
       const p = await apiClient("/api/settings/profile")
       if (p) {
-        setProfile({ name: p.name || "", phone: p.phone || "" })
+        setProfile({ name: p.name || "", phone: p.phone || "", avatar_url: p.avatar_url || null })
         if (p.notification_prefs && Object.keys(p.notification_prefs).length) {
           setNotifPrefs((prev) => ({ ...prev, ...p.notification_prefs }))
         }
@@ -122,6 +123,12 @@ export default function HRSettingsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              <AvatarUploadControl
+                name={profile.name || user?.name}
+                email={user?.email}
+                avatarUrl={profile.avatar_url}
+                onChange={(nextUrl) => setProfile((p) => ({ ...p, avatar_url: nextUrl }))}
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Full Name</Label>

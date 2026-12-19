@@ -32,6 +32,7 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle"
 import { NotificationCenterDrawer } from "@/components/notification-center-drawer"
 import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse"
+import { UserAvatar } from "@/components/ui/user-avatar"
 
 interface HRNavItem {
   name: string
@@ -302,9 +303,12 @@ export function HRSidebar() {
         <div className="p-3 border-t border-sidebar-border shrink-0 mt-auto bg-card">
           <div className="p-3 rounded-xl bg-sidebar-accent/40 border border-sidebar-border/60 backdrop-blur-xs">
             <div className="flex items-center gap-3 mb-2.5">
-              <div className="w-8 h-8 rounded-full bg-primary/20 text-primary border border-primary/30 flex items-center justify-center font-bold text-xs shrink-0">
-                {user?.name?.charAt(0).toUpperCase() || "H"}
-              </div>
+              <UserAvatar
+                name={user?.name || "HR Manager"}
+                email={user?.email}
+                src={(user as { avatar_url?: string | null } | null)?.avatar_url || null}
+                size="sm"
+              />
               <div className={cn("flex-1 min-w-0", isCollapsed && "lg:hidden")}>
                 <p className="text-xs font-bold text-foreground truncate">{user?.name || "HR Manager"}</p>
                 <p className="text-[10px] text-muted-foreground truncate">{user?.email}</p>

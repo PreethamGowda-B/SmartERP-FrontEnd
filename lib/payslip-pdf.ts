@@ -5,6 +5,9 @@ export interface PayslipPdfInput {
   employee_name?: string | null
   employee_email?: string | null
   company_name?: string | null
+  company_address?: string | null
+  company_phone?: string | null
+  company_email?: string | null
   payroll_month: number
   payroll_year: number
   base_salary: number | string
@@ -95,9 +98,14 @@ export async function downloadPayslipPdf(payroll: PayslipPdfInput): Promise<void
 
   const branding = getCompanyBranding(payroll.company_name || undefined)
   const companyName =
-    branding.name && branding.name !== "OFFICIAL COMPANY REPORT"
+    payroll.company_name?.trim() ||
+    (branding.name && branding.name !== "COMPANY REPORT" && branding.name !== "OFFICIAL COMPANY REPORT"
       ? branding.name
-      : "SmartERP Enterprise"
+      : "EMPLOYER COMPANY")
+  const companyAddress = payroll.company_address?.trim() || branding.address || ""
+  const companyPhone = payroll.company_phone?.trim() || branding.phone || ""
+  const companyEmail = payroll.company_email?.trim() || branding.contact_email || ""
+  const companyMetaLine = [companyAddress, companyPhone, companyEmail].filter(Boolean).join(" | ")
 
   const NAVY: [number, number, number] = [15, 36, 74]
   const ACCENT_BLUE: [number, number, number] = [37, 99, 235]
@@ -134,15 +142,16 @@ export async function downloadPayslipPdf(payroll: PayslipPdfInput): Promise<void
   doc.setFontSize(16)
   doc.setTextColor(255, 255, 255)
   const companyLines = doc.splitTextToSize(companyName.toUpperCase(), 116)
-  doc.text(companyLines[0] || "SMARTERP ENTERPRISE", marginX, 16)
+  doc.text(companyLines[0] || "EMPLOYER COMPANY", marginX, 15.5)
 
   doc.setFont("helvetica", "normal")
   doc.setFontSize(8.5)
   doc.setTextColor(203, 213, 225)
-  doc.text("SALARY PAYSLIP & EARNINGS STATEMENT", marginX, 24)
+  doc.text("SALARY PAYSLIP & EARNINGS STATEMENT", marginX, 23)
   doc.setFontSize(7.5)
   doc.setTextColor(148, 163, 184)
-  doc.text("Official Compensation & Disbursement Record", marginX, 30)
+  const metaText = doc.splitTextToSize(companyMetaLine || "Official Compensation & Disbursement Statement", 118)
+  doc.text(metaText[0] || "Official Compensation & Disbursement Statement", marginX, 29.5)
 
   // Pay Period Pill Box (strictly inside right margin)
   const periodBoxW = 54
@@ -368,11 +377,11 @@ export async function downloadPayslipPdf(payroll: PayslipPdfInput): Promise<void
   doc.setFontSize(7.5)
   doc.setTextColor(...TEXT_MUTED)
   doc.text(companyName, innerRight, sigY + 4.5, { align: "right" })
-  doc.text("Digitally Verified via SmartERP Payroll", innerRight, sigY + 9, { align: "right" })
+  doc.text("Authorized Payroll Signatory", innerRight, sigY + 9, { align: "right" })
 
-  doc.setFontSize(7.5)
+  doc.setFontSize(7)
   doc.setTextColor(148, 163, 184)
-  doc.text(`SmartERP Enterprise Payroll • Generated on ${issuedDate}`, pageW / 2, 286, { align: "center" })
+  doc.text(`Generated via SmartERP software • Issued ${issuedDate}`, pageW / 2, 286, { align: "center" })
 
   const safeName = String(payroll.employee_name || payroll.id || "Employee").replace(/[^a-zA-Z0-9_-]+/g, "_")
   doc.save(`Payslip_${safeName}_${monthName}_${payroll.payroll_year}.pdf`)

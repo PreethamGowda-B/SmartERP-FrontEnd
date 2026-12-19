@@ -120,7 +120,7 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
     }
   }, [pathname])
 
-  // The API is authoritative because it also supports the configured platform-admin email exception.
+  // The API is authoritative and strictly validates the super_admin role server-side.
   useEffect(() => {
     if (!mounted) return
     if (!isSuperAdminContext) {

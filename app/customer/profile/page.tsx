@@ -8,6 +8,7 @@ import { format } from 'date-fns';
 import { CustomerNavbar } from '@/components/customer/layout/CustomerNavbar';
 import { useCustomerAuth } from '@/contexts/CustomerAuthContext';
 import { DangerZoneAccountDeletion } from '@/components/danger-zone-account-deletion';
+import { AvatarUploadControl } from '@/components/ui/avatar-upload-control';
 import customerApi from '@/lib/customerApi';
 import type { CustomerProfile } from '@/lib/customerTypes';
 
@@ -115,7 +116,20 @@ export default function CustomerProfilePage() {
           </div>
 
           {/* Avatar card */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-4">
+          <div className="mb-4">
+            <AvatarUploadControl
+              mode="customer"
+              name={profile.name}
+              email={profile.email}
+              avatarUrl={(profile as CustomerProfile & { avatar_url?: string | null }).avatar_url || null}
+              onChange={(nextUrl) =>
+                setProfile((prev) =>
+                  prev ? ({ ...prev, avatar_url: nextUrl } as CustomerProfile) : prev
+                )
+              }
+            />
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-4 hidden">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
                 <span className="text-blue-700 font-bold text-xl">{initials}</span>
