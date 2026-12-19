@@ -1,247 +1,283 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
+import Link from "next/link"
 import { HRLayout } from "@/components/hr-layout"
 import { apiClient } from "@/lib/apiClient"
 import { logger } from "@/lib/logger"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { 
-  Users, 
-  Clock, 
-  Calendar, 
-  CheckCircle2, 
-  AlertCircle,
-  TrendingUp,
+import {
+  PageHeader,
+  KpiCard,
+  StatusBadge,
+  EmptyState,
+} from "@/components/ui/enterprise"
+import { UserAvatar } from "@/components/ui/user-avatar"
+import { SkeletonKpiStrip, SkeletonCard } from "@/components/skeleton-components"
+import {
+  Users,
+  Clock,
+  CheckCircle2,
   UserPlus,
   Inbox,
   Laptop,
-  Award,
   ArrowRight,
-  ShieldCheck,
   Check,
-  X
+  X,
+  RefreshCw,
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
+function formatRequestSummary(details: unknown): string {
+  if (!details) return "Submitted via Employee Self-Service"
+  if (typeof details === "string") return details
+  if (typeof details === "object") {
+    const obj = details as Record<string, unknown>
+    const summary = obj.reason || obj.note || obj.notes || obj.description || obj.message
+    if (typeof summary === "string" && summary.trim()) return summary
+    const dateRange = obj.start_date && obj.end_date ? `${obj.start_date} – ${obj.end_date}` : obj.date
+    if (typeof dateRange === "string" && dateRange.trim()) return dateRange
+  }
+  return "Open request details to review"
+}
+
 export default function HRDashboard() {
   const { toast } = useToast()
-  const [analytics, setAnalytics] = useState<any>({
+  const [analytics, setAnalytics] = useState({
     totalHeadcount: 0,
     presentToday: 0,
     lateToday: 0,
     pendingRequests: 0,
     activeRecruitment: 0,
-    assignedAssets: 0
+    assignedAssets: 0,
   })
   const [requests, setRequests] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
 
-  const fetchHrData = async () => {
+  const fetchHrData = useCallback(async (isRefresh = false) => {
     try {
-      setLoading(true)
+      if (isRefresh) setRefreshing(true)
+      else setLoading(true)
       const [analyticsRes, requestsRes] = await Promise.all([
         apiClient("/api/hr/analytics").catch(() => ({ analytics: {} })),
-        apiClient("/api/hr/requests?status=pending").catch(() => ({ requests: [] }))
+        apiClient("/api/hr/requests?status=pending").catch(() => ({ requests: [] })),
       ])
 
-      if (analyticsRes?.analytics) setAnalytics(analyticsRes.analytics)
+      if (analyticsRes?.analytics) {
+        setAnalytics((prev) => ({ ...prev, ...analyticsRes.analytics }))
+      }
       if (Array.isArray(requestsRes?.requests)) setRequests(requestsRes.requests)
     } catch (error) {
       logger.error("Failed to fetch HR dashboard data:", error)
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     fetchHrData()
-  }, [])
+  }, [fetchHrData])
 
   const handleReviewRequest = async (id: number, status: "approved" | "rejected") => {
     try {
       await apiClient(`/api/hr/requests/${id}/review`, {
         method: "PATCH",
-        body: JSON.stringify({ status, hr_comments: `Processed by HR Manager` })
+        body: JSON.stringify({ status, hr_comments: "Processed by HR Manager" }),
       })
       toast({
-        title: `Request ${status.toUpperCase()}`,
-        description: `Employee request #${id} updated successfully.`
+        title: `Request ${status === "approved" ? "Approved" : "Rejected"}`,
+        description: `Employee request #${id} has been updated.`,
       })
-      fetchHrData()
+      fetchHrData(true)
     } catch (err: any) {
-      toast({ title: "Error", description: err.message || "Failed to process request", variant: "destructive" })
+      toast({
+        title: "Error",
+        description: err.message || "Failed to process request",
+        variant: "destructive",
+      })
     }
   }
 
   return (
     <HRLayout>
       <div className="space-y-6 max-w-7xl mx-auto">
-        {/* Title Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-border/80">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              HR People Operations Console
-            </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Master workforce administration, employee lifecycle, attendance, & ESS requests.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 px-3 text-xs font-bold rounded-xl"
-              onClick={() => window.location.href = "/hr/recruitment"}
-            >
-              <UserPlus className="h-4 w-4 mr-1.5" /> Add Candidate
-            </Button>
-            <Button
-              size="sm"
-              className="h-9 px-3 text-xs font-bold rounded-xl bg-primary text-primary-foreground"
-              onClick={() => window.location.href = "/hr/requests"}
-            >
-              <Inbox className="h-4 w-4 mr-1.5" /> Request Inbox ({analytics.pendingRequests})
-            </Button>
-          </div>
-        </div>
+        <PageHeader
+          eyebrow="HR Workspace"
+          title="People Operations"
+          description="Monitor attendance, manage employee lifecycle requests, and review hiring activity."
+          actions={
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fetchHrData(true)}
+                disabled={refreshing}
+              >
+                <RefreshCw className={`h-4 w-4 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
+                Refresh
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/hr/recruitment">
+                  <UserPlus className="h-4 w-4 mr-1.5" /> Add Candidate
+                </Link>
+              </Button>
+              <Button size="sm" asChild>
+                <Link href="/hr/requests">
+                  <Inbox className="h-4 w-4 mr-1.5" />
+                  Request Inbox ({analytics.pendingRequests})
+                </Link>
+              </Button>
+            </>
+          }
+        />
 
-        {/* 6 Key Analytics Stat Cards Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <Card className="premium-card border-blue-500/20 bg-blue-500/5">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <Users className="h-5 w-5 text-blue-600" />
-                <Badge variant="outline" className="bg-blue-100 text-blue-800 text-[10px]">Headcount</Badge>
-              </div>
-              <p className="text-2xl font-black mt-2 text-foreground">{analytics.totalHeadcount}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Active Employees</p>
-            </CardContent>
-          </Card>
-
-          <Card className="premium-card border-emerald-500/20 bg-emerald-500/5">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                <Badge variant="outline" className="bg-emerald-100 text-emerald-800 text-[10px]">Present</Badge>
-              </div>
-              <p className="text-2xl font-black mt-2 text-emerald-600">{analytics.presentToday}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Clocked in today</p>
-            </CardContent>
-          </Card>
-
-          <Card className="premium-card border-amber-500/20 bg-amber-500/5">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <Clock className="h-5 w-5 text-amber-600" />
-                <Badge variant="outline" className="bg-amber-100 text-amber-800 text-[10px]">Late</Badge>
-              </div>
-              <p className="text-2xl font-black mt-2 text-amber-600">{analytics.lateToday}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Late marks today</p>
-            </CardContent>
-          </Card>
-
-          <Card className="premium-card border-purple-500/20 bg-purple-500/5">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <Inbox className="h-5 w-5 text-purple-600" />
-                <Badge variant="outline" className="bg-purple-100 text-purple-800 text-[10px]">Pending</Badge>
-              </div>
-              <p className="text-2xl font-black mt-2 text-purple-600">{analytics.pendingRequests}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">ESS Requests</p>
-            </CardContent>
-          </Card>
-
-          <Card className="premium-card border-indigo-500/20 bg-indigo-500/5">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <UserPlus className="h-5 w-5 text-indigo-600" />
-                <Badge variant="outline" className="bg-indigo-100 text-indigo-800 text-[10px]">Recruitment</Badge>
-              </div>
-              <p className="text-2xl font-black mt-2 text-indigo-600">{analytics.activeRecruitment}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Active candidates</p>
-            </CardContent>
-          </Card>
-
-          <Card className="premium-card border-rose-500/20 bg-rose-500/5">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <Laptop className="h-5 w-5 text-rose-600" />
-                <Badge variant="outline" className="bg-rose-100 text-rose-800 text-[10px]">Assets</Badge>
-              </div>
-              <p className="text-2xl font-black mt-2 text-rose-600">{analytics.assignedAssets}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Assigned items</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Pending Requests Queue Section */}
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <div>
-              <h2 className="text-lg font-extrabold tracking-tight">Pending Employee Requests Inbox</h2>
-              <p className="text-xs text-muted-foreground">Review leave applications, attendance corrections, & advance requests</p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs font-bold text-primary"
-              onClick={() => window.location.href = "/hr/requests"}
-            >
-              View All Requests <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
-          </div>
-
-          {requests.length === 0 ? (
-            <Card className="border-dashed">
-              <CardContent className="text-center py-12 text-muted-foreground">
-                <CheckCircle2 className="h-10 w-10 mx-auto mb-2 opacity-30 text-emerald-600" />
-                <p className="text-sm font-bold text-foreground">No pending requests</p>
-                <p className="text-xs mt-0.5">All employee ESS applications have been processed cleanly.</p>
-              </CardContent>
-            </Card>
-          ) : (
+        {loading ? (
+          <div className="space-y-6">
+            <SkeletonKpiStrip count={4} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {requests.slice(0, 4).map((req) => (
-                <Card key={req.id} className="premium-card border hover:border-primary/40 transition-all">
-                  <CardContent className="p-4 flex items-center justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-foreground">{req.employee_name}</span>
-                        <Badge variant="outline" className="text-[10px] font-extrabold uppercase bg-primary/10 text-primary border-primary/20">
-                          {req.request_type.replace('_', ' ')}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
-                        {typeof req.details === "object" ? JSON.stringify(req.details) : req.details}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        className="h-8 w-8 rounded-xl border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
-                        onClick={() => handleReviewRequest(req.id, "approved")}
-                      >
-                        <Check className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        className="h-8 w-8 rounded-xl border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100"
-                        onClick={() => handleReviewRequest(req.id, "rejected")}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+              <SkeletonCard />
+              <SkeletonCard />
             </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <>
+            {/* Primary KPI Row */}
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <KpiCard
+                label="Active Employees"
+                value={analytics.totalHeadcount}
+                hint="Total company headcount"
+                icon={Users}
+                href="/hr/employees"
+              />
+              <KpiCard
+                label="Present Today"
+                value={analytics.presentToday}
+                delta={analytics.lateToday > 0 ? `${analytics.lateToday} late` : "On time"}
+                deltaTone={analytics.lateToday > 0 ? "warning" : "success"}
+                hint="Clocked in for today's shift"
+                icon={CheckCircle2}
+                href="/hr/attendance"
+              />
+              <KpiCard
+                label="Pending Requests"
+                value={analytics.pendingRequests}
+                delta={analytics.pendingRequests > 0 ? "Needs review" : "All clear"}
+                deltaTone={analytics.pendingRequests > 0 ? "warning" : "success"}
+                hint="Leaves & ESS approvals"
+                icon={Inbox}
+                href="/hr/requests"
+              />
+              <KpiCard
+                label="Active Candidates"
+                value={analytics.activeRecruitment}
+                hint={`${analytics.assignedAssets} assets assigned`}
+                icon={UserPlus}
+                href="/hr/recruitment"
+              />
+            </div>
+
+            {/* Secondary Metrics Strip */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <KpiCard
+                label="Late Marks Today"
+                value={analytics.lateToday}
+                deltaTone={analytics.lateToday > 0 ? "warning" : "neutral"}
+                hint="Employees arriving after grace period"
+                icon={Clock}
+                href="/hr/attendance"
+              />
+              <KpiCard
+                label="Assigned Assets"
+                value={analytics.assignedAssets}
+                hint="Equipment tracked in HR register"
+                icon={Laptop}
+                href="/hr/assets"
+              />
+            </div>
+
+            {/* Pending Requests Inbox */}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-semibold tracking-tight text-foreground">
+                    Pending Employee Requests
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Quickly approve or reject leave applications, attendance corrections, and advances.
+                  </p>
+                </div>
+                <Button variant="ghost" size="sm" className="text-xs font-medium text-primary" asChild>
+                  <Link href="/hr/requests">
+                    View all requests <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                  </Link>
+                </Button>
+              </div>
+
+              {requests.length === 0 ? (
+                <EmptyState
+                  icon={CheckCircle2}
+                  title="All caught up"
+                  description="There are no pending employee self-service requests awaiting your review."
+                />
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {requests.slice(0, 6).map((req) => (
+                    <Card
+                      key={req.id}
+                      className="rounded-xl border border-border bg-card shadow-[var(--shadow-card)] transition-colors hover:border-primary/40"
+                    >
+                      <CardContent className="p-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <UserAvatar name={req.employee_name} size="md" />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-semibold text-foreground truncate">
+                                {req.employee_name}
+                              </span>
+                              <StatusBadge
+                                label={String(req.request_type || "request").replace(/_/g, " ")}
+                                tone="info"
+                                dot={false}
+                              />
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                              {formatRequestSummary(req.details)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            aria-label={`Approve request from ${req.employee_name}`}
+                            className="h-8 w-8 rounded-lg border-success/30 text-success bg-success-soft hover:bg-success/15"
+                            onClick={() => handleReviewRequest(req.id, "approved")}
+                          >
+                            <Check className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            aria-label={`Reject request from ${req.employee_name}`}
+                            className="h-8 w-8 rounded-lg border-destructive/30 text-destructive bg-destructive-soft hover:bg-destructive/15"
+                            onClick={() => handleReviewRequest(req.id, "rejected")}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </div>
     </HRLayout>
   )

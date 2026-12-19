@@ -1,9 +1,10 @@
 "use client"
 
+import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Briefcase, FileText, Calendar, DollarSign, Laptop, ExternalLink, CheckCircle2 } from "lucide-react"
+import { StatusBadge } from "@/components/ui/enterprise"
+import { Briefcase, FileText, Calendar, ExternalLink } from "lucide-react"
 
 interface ErpChatCardProps {
   recordType?: "job" | "invoice" | "leave" | "payslip" | "asset" | string
@@ -14,25 +15,26 @@ interface ErpChatCardProps {
 export function ErpChatCard({ recordType, recordId, content }: ErpChatCardProps) {
   if (recordType === "job") {
     return (
-      <Card className="premium-card border-blue-500/30 bg-blue-500/5 my-1 max-w-sm">
-        <CardContent className="p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-blue-500/10 rounded-lg text-blue-600">
-                <Briefcase className="h-4 w-4" />
+      <Card className="rounded-xl border border-border bg-card shadow-[var(--shadow-card)] my-1 max-w-sm">
+        <CardContent className="p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="p-1.5 bg-accent rounded-lg text-accent-foreground shrink-0">
+                <Briefcase className="h-4 w-4" aria-hidden="true" />
               </div>
-              <span className="text-xs font-bold text-foreground">SmartERP Job Record</span>
+              <span className="text-xs font-semibold text-foreground truncate">
+                Job Record
+              </span>
             </div>
-            <Badge variant="outline" className="bg-blue-100 text-blue-800 text-[10px] font-extrabold uppercase">Active</Badge>
+            <StatusBadge label="Active" tone="info" />
           </div>
-          <p className="text-xs font-semibold text-foreground">{content || `Job #${recordId}`}</p>
-          <Button
-            size="sm"
-            variant="outline"
-            className="w-full h-7 text-xs font-bold rounded-xl border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100"
-            onClick={() => window.location.href = `/customer/jobs`}
-          >
-            View Job Details <ExternalLink className="h-3 w-3 ml-1" />
+          <p className="text-xs text-foreground leading-relaxed">
+            {content || (recordId ? `Job #${recordId}` : "Linked job record")}
+          </p>
+          <Button size="sm" variant="outline" className="w-full h-9 text-xs font-medium rounded-lg" asChild>
+            <Link href={recordId ? `/customer/job/${encodeURIComponent(recordId)}` : "/customer/jobs"}>
+              View Job Details <ExternalLink className="h-3.5 w-3.5 ml-1.5" aria-hidden="true" />
+            </Link>
           </Button>
         </CardContent>
       </Card>
@@ -40,25 +42,31 @@ export function ErpChatCard({ recordType, recordId, content }: ErpChatCardProps)
   }
 
   if (recordType === "invoice") {
+    const invoiceHref = recordId
+      ? `/customer/invoices/${encodeURIComponent(recordId)}`
+      : "/customer/documents"
     return (
-      <Card className="premium-card border-emerald-500/30 bg-emerald-500/5 my-1 max-w-sm">
-        <CardContent className="p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-emerald-500/10 rounded-lg text-emerald-600">
-                <FileText className="h-4 w-4" />
+      <Card className="rounded-xl border border-border bg-card shadow-[var(--shadow-card)] my-1 max-w-sm">
+        <CardContent className="p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="p-1.5 bg-success-soft rounded-lg text-success shrink-0">
+                <FileText className="h-4 w-4" aria-hidden="true" />
               </div>
-              <span className="text-xs font-bold text-foreground">SmartERP Invoice Card</span>
+              <span className="text-xs font-semibold text-foreground truncate">
+                Invoice Record
+              </span>
             </div>
-            <Badge variant="outline" className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">Issued</Badge>
+            <StatusBadge label="Issued" tone="success" />
           </div>
-          <p className="text-xs font-semibold text-foreground">{content || `Invoice #${recordId}`}</p>
-          <Button
-            size="sm"
-            className="w-full h-7 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700"
-            onClick={() => window.location.href = `/customer/invoices/${recordId || ''}`}
-          >
-            View & Pay Invoice <ExternalLink className="h-3 w-3 ml-1" />
+          <p className="text-xs text-foreground leading-relaxed">
+            {content || (recordId ? `Invoice #${recordId}` : "Linked invoice record")}
+          </p>
+          <Button size="sm" className="w-full h-9 text-xs font-medium rounded-lg" asChild>
+            <Link href={invoiceHref}>
+              {recordId ? "View & Pay Invoice" : "Open Documents"}
+              <ExternalLink className="h-3.5 w-3.5 ml-1.5" aria-hidden="true" />
+            </Link>
           </Button>
         </CardContent>
       </Card>
@@ -67,25 +75,26 @@ export function ErpChatCard({ recordType, recordId, content }: ErpChatCardProps)
 
   if (recordType === "leave") {
     return (
-      <Card className="premium-card border-amber-500/30 bg-amber-500/5 my-1 max-w-sm">
-        <CardContent className="p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-amber-500/10 rounded-lg text-amber-600">
-                <Calendar className="h-4 w-4" />
+      <Card className="rounded-xl border border-border bg-card shadow-[var(--shadow-card)] my-1 max-w-sm">
+        <CardContent className="p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="p-1.5 bg-warning-soft rounded-lg text-warning shrink-0">
+                <Calendar className="h-4 w-4" aria-hidden="true" />
               </div>
-              <span className="text-xs font-bold text-foreground">Leave Application Card</span>
+              <span className="text-xs font-semibold text-foreground truncate">
+                Leave Request
+              </span>
             </div>
-            <Badge variant="outline" className="bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase">Pending</Badge>
+            <StatusBadge label="Pending" tone="warning" />
           </div>
-          <p className="text-xs font-semibold text-foreground">{content || `Leave Request #${recordId}`}</p>
-          <Button
-            size="sm"
-            variant="outline"
-            className="w-full h-7 text-xs font-bold rounded-xl border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100"
-            onClick={() => window.location.href = `/hr/requests`}
-          >
-            Review in HR Inbox <ExternalLink className="h-3 w-3 ml-1" />
+          <p className="text-xs text-foreground leading-relaxed">
+            {content || (recordId ? `Leave Request #${recordId}` : "Linked leave request")}
+          </p>
+          <Button size="sm" variant="outline" className="w-full h-9 text-xs font-medium rounded-lg" asChild>
+            <Link href="/hr/requests">
+              Review in HR Inbox <ExternalLink className="h-3.5 w-3.5 ml-1.5" aria-hidden="true" />
+            </Link>
           </Button>
         </CardContent>
       </Card>
@@ -93,10 +102,12 @@ export function ErpChatCard({ recordType, recordId, content }: ErpChatCardProps)
   }
 
   return (
-    <Card className="border my-1 max-w-sm">
+    <Card className="rounded-xl border border-border bg-card my-1 max-w-sm">
       <CardContent className="p-3 space-y-1">
-        <span className="text-[10px] font-extrabold uppercase text-primary">SmartERP Linked Record</span>
-        <p className="text-xs font-semibold text-foreground">{content}</p>
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+          Linked Record
+        </span>
+        <p className="text-xs text-foreground">{content}</p>
       </CardContent>
     </Card>
   )

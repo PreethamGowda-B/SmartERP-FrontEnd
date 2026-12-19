@@ -9,6 +9,7 @@ import { HRSidebar } from "@/components/hr-sidebar"
 import { useLoading } from "@/contexts/loading-context"
 import PageTransition from './page-transition'
 import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse"
+import { safeLocalStorage } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 
 interface HRLayoutProps {
@@ -24,6 +25,16 @@ export function HRLayout({ children, noPadding = false }: HRLayoutProps) {
   useEffect(() => {
     if (!isLoading && (!user || (user.role !== "hr" && user.role !== "owner"))) {
       router.push("/")
+    } else if (user && (user.role === "hr" || user.role === "owner") && typeof window !== "undefined" && !safeLocalStorage.getItem("company_info")) {
+      import("@/lib/apiClient").then(({ apiClient }) => {
+        apiClient("/api/settings/company-info").then((c) => {
+          if (c && (c.name || c.legal_name)) {
+            safeLocalStorage.setItem("company_info", JSON.stringify(c))
+            safeLocalStorage.setItem("smarterp-company-profile", JSON.stringify(c))
+            safeLocalStorage.setItem("company_name", c.legal_name || c.name)
+          }
+        }).catch(() => {})
+      })
     }
   }, [user, isLoading, router])
 

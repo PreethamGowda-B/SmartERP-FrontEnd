@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Loader2, Phone } from 'lucide-react';
 import { CompanyCodeField } from '@/components/customer/auth/CompanyCodeField';
@@ -10,8 +10,6 @@ import customerApi, { fetchCsrfToken } from '@/lib/customerApi';
 
 function OnboardingContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const tempToken = searchParams.get('token') || '';
   const [step, setStep] = useState(1);
   const [companyCode, setCompanyCode] = useState('');
   const [companyValid, setCompanyValid] = useState(false);
@@ -33,13 +31,10 @@ function OnboardingContent() {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    if (!tempToken) {
-      setError('Your sign-in session has expired. Sign in again to complete setup.');
-      return;
-    }
     setIsLoading(true);
     try {
-      await customerApi.post('/api/customer/auth/onboarding', { company_code: companyCode, phone }, { headers: { Authorization: `Bearer ${tempToken}` } });
+      // Onboarding token is supplied automatically via HttpOnly cookie set by OAuth callback.
+      await customerApi.post('/api/customer/auth/onboarding', { company_code: companyCode, phone });
       await fetchCsrfToken();
       setIsDone(true);
       window.setTimeout(() => router.push('/customer/dashboard'), 1400);

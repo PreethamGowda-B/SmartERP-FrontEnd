@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { CustomerNavbar } from '@/components/customer/layout/CustomerNavbar';
 import { JobStatusBadge } from '@/components/customer/ui/JobStatusBadge';
+import { SkeletonKpiStrip } from '@/components/skeleton-components';
 import { useCustomerAuth } from '@/contexts/CustomerAuthContext';
 import customerApi from '@/lib/customerApi';
 import type { Job, JobListResponse } from '@/lib/customerTypes';
@@ -107,13 +108,13 @@ export default function CustomerDashboardPage() {
         {error && jobs.length > 0 && <div role="alert" className="mb-5 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"><span>{error} Previously loaded requests remain visible.</span><button type="button" onClick={() => fetchDashboardData(true)} className="shrink-0 font-semibold underline underline-offset-2">Try again</button></div>}
 
         {error && jobs.length === 0 ? <div role="alert" className="rounded-2xl border border-amber-200 bg-white p-7 text-center dark:border-amber-900/50 dark:bg-slate-900"><p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Your requests couldn’t be loaded</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{error}</p><button type="button" onClick={() => fetchDashboardData(true)} className="mt-4 inline-flex h-10 items-center rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700">Try again</button></div> : isLoading && jobs.length === 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[1, 2, 3, 4].map((item) => <div key={item} className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />)}</div>
+          <SkeletonKpiStrip count={4} />
         ) : (
           <>
             <section aria-label="Request summary" className="mb-9">
               <div className="mb-3 flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">Request overview</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Status counts are based on the latest {jobs.length} requests shown here.</p></div><Link href="/customer/jobs" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-300">All requests <ArrowRight size={14} /></Link></div>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {stats.map(({ label, value, hint, icon: Icon, tone }, index) => <motion.div key={label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * .05 }} className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_18px_rgba(28,46,83,.035)] dark:border-slate-800 dark:bg-slate-900 sm:p-5"><div className="flex items-start justify-between gap-2"><span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</span><span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl customer-metric-${tone}`}><Icon size={17} /></span></div><div className="mt-3 text-3xl font-bold tracking-tight text-slate-950 dark:text-white">{value}</div><p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">{hint}</p></motion.div>)}
+                {stats.map(({ label, value, hint, icon: Icon, tone }, index) => <motion.div key={label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * .05 }} className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_18px_rgba(28,46,83,.035)] dark:border-slate-800 dark:bg-slate-900 sm:p-5"><div className="flex items-start justify-between gap-2"><span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</span><span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl customer-metric-${tone}`}><Icon size={17} /></span></div><div className="mt-3 text-3xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-white">{value}</div><p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">{hint}</p></motion.div>)}
               </div>
             </section>
 

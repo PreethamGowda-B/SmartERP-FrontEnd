@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils"
 import { OwnerLayout } from "@/components/owner-layout"
 import { DangerZoneAccountDeletion } from "@/components/danger-zone-account-deletion"
 import { ActiveSessionsCard } from "@/components/auth/ActiveSessionsCard"
+import { AvatarUploadControl } from "@/components/ui/avatar-upload-control"
 import { useAiVisibility } from "@/hooks/use-ai-visibility"
 import { BillingView } from "@/components/billing-view"
 import { SupportView } from "@/components/support-view"
@@ -63,7 +64,7 @@ function SettingsContent() {
   const { isAiEnabled, setAiEnabled } = useAiVisibility()
 
   // ── Profile ──────────────────────────────────────────────────────────────
-  const [profile, setProfile] = useState({ name: user?.name || "", phone: "" })
+  const [profile, setProfile] = useState({ name: user?.name || "", phone: "", avatar_url: null as string | null })
   const [savingProfile, setSavingProfile] = useState(false)
 
   // ── Company ───────────────────────────────────────────────────────────────
@@ -163,7 +164,7 @@ function SettingsContent() {
       ])
 
       if (p) {
-        setProfile({ name: p.name || "", phone: p.phone || "" })
+        setProfile({ name: p.name || "", phone: p.phone || "", avatar_url: p.avatar_url || null })
         if (p.notification_prefs && Object.keys(p.notification_prefs).length) {
           setNotifPrefs((prev) => ({ ...prev, ...p.notification_prefs }))
         }
@@ -566,6 +567,12 @@ function SettingsContent() {
               <CardTitle className="flex items-center gap-2"><User className="h-5 w-5" />Profile Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              <AvatarUploadControl
+                name={profile.name || user?.name}
+                email={user?.email}
+                avatarUrl={profile.avatar_url}
+                onChange={(nextUrl) => setProfile((p) => ({ ...p, avatar_url: nextUrl }))}
+              />
               <div className="space-y-2">
                 <Label>Full Name</Label>
                 <Input value={profile.name} onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))} />

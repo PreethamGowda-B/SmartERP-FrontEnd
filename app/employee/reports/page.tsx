@@ -11,6 +11,7 @@ import {
     Loader2, AlertCircle, ClipboardList, BarChart3
 } from "lucide-react"
 import { EmployeeLayout } from "@/components/employee-layout"
+import { getCompanyBranding } from "@/lib/export-utils"
 
 import { getAccessToken } from "@/lib/apiClient"
 
@@ -114,8 +115,11 @@ export default function EmployeeReportsPage() {
 
     const handleExport = () => {
         if (!attendance || !jobs || !materials) return
+        const branding = getCompanyBranding()
+        const companyHeader = branding.name && branding.name !== "COMPANY REPORT" ? branding.name.toUpperCase() : "COMPANY EMPLOYEE REPORT"
         const lines = [
-            `My SmartERP Report — ${period.toUpperCase()} — ${new Date().toLocaleString()}`,
+            companyHeader,
+            `Employee Performance Report — ${period.toUpperCase()} — ${new Date().toLocaleString()}`,
             "=".repeat(60),
             "",
             "MY ATTENDANCE",
@@ -136,6 +140,9 @@ export default function EmployeeReportsPage() {
             `  Approved:      ${materials.summary?.approved ?? 0}`,
             `  Rejected:      ${materials.summary?.rejected ?? 0}`,
             `  Pending:       ${materials.summary?.pending ?? 0}`,
+            "",
+            "-".repeat(60),
+            "Generated via SmartERP software",
         ]
         const blob = new Blob([lines.join("\n")], { type: "text/plain" })
         const url = URL.createObjectURL(blob)

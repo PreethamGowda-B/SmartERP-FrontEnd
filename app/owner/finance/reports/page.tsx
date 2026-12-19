@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import jsPDF from 'jspdf';
+import { getCompanyBranding } from '@/lib/export-utils';
 import { TrendingUp, FileText, Download, DollarSign, Loader2, RefreshCw } from 'lucide-react';
 import { OwnerLayout } from '@/components/owner-layout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -76,15 +77,27 @@ export default function OwnerFinancialReportsPage() {
 
   const handleExportPnLPdf = () => {
     const doc = new jsPDF();
+    const pageW = doc.internal.pageSize.getWidth();
+    const branding = getCompanyBranding();
+    doc.setFont('helvetica', 'bold');
     doc.setFontSize(16);
-    doc.text('Profit & Loss Summary', 14, 20);
+    doc.text(branding.name.toUpperCase(), 14, 20);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(11);
+    doc.text('Profit & Loss Summary', 14, 27);
+    doc.setFontSize(9);
+    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 34);
     doc.setFontSize(10);
-    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 28);
-    doc.text(`Total Invoiced Revenue: INR ${summary.totalBilled.toLocaleString('en-IN')}`, 14, 42);
-    doc.text(`Total Collected Revenue: INR ${summary.totalCollected.toLocaleString('en-IN')}`, 14, 50);
-    doc.text(`Recorded Payroll Expense: INR ${payrollTotal.toLocaleString('en-IN')}`, 14, 58);
+    doc.text(`Total Invoiced Revenue: Rs. ${summary.totalBilled.toLocaleString('en-IN')}`, 14, 48);
+    doc.text(`Total Collected Revenue: Rs. ${summary.totalCollected.toLocaleString('en-IN')}`, 14, 56);
+    doc.text(`Recorded Payroll Expense: Rs. ${payrollTotal.toLocaleString('en-IN')}`, 14, 64);
+    doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
-    doc.text(`Net Operating Balance: INR ${summary.netOperating.toLocaleString('en-IN')}`, 14, 70);
+    doc.text(`Net Operating Balance: Rs. ${summary.netOperating.toLocaleString('en-IN')}`, 14, 76);
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(7.5);
+    doc.setTextColor(120, 130, 145);
+    doc.text('Generated via SmartERP software', pageW / 2, 285, { align: 'center' });
     doc.save('financial-pnl-summary.pdf');
     toast.success('P&L Summary PDF exported');
   };

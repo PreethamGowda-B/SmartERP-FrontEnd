@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react"
 import { AdminLayout } from "@/components/admin-layout"
+import { ProfileAccountPanel } from "@/components/profile-account-panel"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Settings,
@@ -349,6 +350,19 @@ export default function AdminSettings() {
             </div>
           )}
         </AnimatePresence>
+
+        {/* Personal Super Admin Account & Session Management */}
+        <section className="pt-4 space-y-3">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              My Account &amp; Security
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Manage your administrator profile photo, contact details, password, appearance, and active sessions.
+            </p>
+          </div>
+          <ProfileAccountPanel />
+        </section>
       </div>
     </AdminLayout>
   )

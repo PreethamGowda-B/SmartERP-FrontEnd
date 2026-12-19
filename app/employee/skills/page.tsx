@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import jsPDF from "jspdf"
+import { getCompanyBranding } from "@/lib/export-utils"
 import { EmployeeLayout } from "@/components/employee-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -71,19 +72,25 @@ export default function EmployeeSkillsPage() {
 
   const handleDownloadPassport = () => {
     const doc = new jsPDF()
-    doc.setFontSize(16)
-    doc.text("Employee Skill Passport & Certifications", 14, 20)
+    const pageW = doc.internal.pageSize.getWidth()
+    const branding = getCompanyBranding()
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(15)
+    doc.text(branding.name.toUpperCase(), 14, 18)
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(12)
+    doc.text("Employee Skill Passport & Certifications", 14, 25)
     doc.setFontSize(10)
-    doc.text(`Employee: ${user?.name || "Employee"}`, 14, 30)
-    doc.text(`Role: ${user?.position || user?.role || "Staff"}`, 14, 36)
-    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 42)
+    doc.text(`Employee: ${user?.name || "Employee"}`, 14, 34)
+    doc.text(`Role: ${user?.position || user?.role || "Staff"}`, 14, 40)
+    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 46)
 
-    let y = 54
+    let y = 58
     if (records.length === 0) {
       doc.text("No recorded skills or certifications yet.", 14, y)
     } else {
       records.forEach((rec, idx) => {
-        if (y > 270) {
+        if (y > 265) {
           doc.addPage()
           y = 20
         }
@@ -105,6 +112,10 @@ export default function EmployeeSkillsPage() {
         y += 2
       })
     }
+    doc.setFont("helvetica", "italic")
+    doc.setFontSize(7.5)
+    doc.setTextColor(120, 130, 145)
+    doc.text("Generated via SmartERP software", pageW / 2, 286, { align: "center" })
     doc.save(`skill-passport-${(user?.name || "employee").toLowerCase().replace(/\s+/g, "-")}.pdf`)
     toast.success("Skill Passport PDF downloaded")
   }

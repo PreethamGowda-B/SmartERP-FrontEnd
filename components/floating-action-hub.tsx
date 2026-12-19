@@ -1,9 +1,18 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { SmartAIPanel } from "./smart-ai-panel"
-import { FeedbackFAB } from "./feedback-fab"
+import dynamic from "next/dynamic"
 import { useSubscription } from "@/contexts/subscription-context"
+
+const SmartAIPanel = dynamic(
+  () => import("./smart-ai-panel").then((mod) => mod.SmartAIPanel),
+  { ssr: false }
+)
+
+const FeedbackFAB = dynamic(
+  () => import("./feedback-fab").then((mod) => mod.FeedbackFAB),
+  { ssr: false }
+)
 
 /**
  * FloatingActionHub
@@ -25,8 +34,7 @@ export function FloatingActionHub() {
   const hasAIAccess = Boolean(plan?.features?.ai_assistant)
   return (
     <>
-      <SmartAIPanel />
-      {!hasAIAccess && <FeedbackFAB className="fixed bottom-5 right-5 z-40" />}
+      {hasAIAccess ? <SmartAIPanel /> : <FeedbackFAB className="fixed bottom-5 right-5 z-40" />}
     </>
   )
 }

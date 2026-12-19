@@ -8,10 +8,10 @@ export default function PageTransition() {
 
   return (
     <div
-      aria-hidden
-      className="fixed top-0 left-0 right-0 z-[9999] h-1 bg-primary/20 overflow-hidden"
+      aria-hidden="true"
+      className="fixed top-0 left-0 right-0 z-[9999] h-0.5 bg-primary/15 overflow-hidden pointer-events-none"
     >
-      <div className="h-full bg-primary animate-pulse w-2/3 transition-all duration-300" />
+      <div className="h-full w-full bg-primary origin-left erp-progress-bar" />
     </div>
   )
 }
