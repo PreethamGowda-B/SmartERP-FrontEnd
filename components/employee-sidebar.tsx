@@ -188,24 +188,19 @@ export function EmployeeSidebar() {
         </button>
 
         {/* Logo and Brand Header */}
-        <div className={cn("p-4 border-b border-border/80 flex items-center shrink-0 bg-background/50", isCollapsed ? "lg:justify-center lg:px-2" : "justify-between")}>
-          <div className="flex items-center gap-3">
+        <div className={cn("p-4 border-b border-border/80 flex items-center shrink-0 bg-background/50", isCollapsed ? "lg:justify-center lg:px-2" : "justify-between lg:pr-5")}>
+          <div className="flex items-center gap-2.5 min-w-0">
             <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-amber-600 to-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/20 ring-1 ring-white/20 shrink-0">
               <HardHat className="h-5 w-5" />
             </div>
-            <div className={cn("flex-1 min-w-0", isCollapsed && "lg:hidden")}>
-              <div className="flex items-center gap-1.5">
-                <h1 className="text-sm font-extrabold tracking-tight text-foreground">SmartERP</h1>
-                <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                  STAFF
-                </span>
-              </div>
-              <p className="text-[10px] text-muted-foreground font-medium truncate">
-                {user?.company_name || "Enterprise Portal"}
-              </p>
+            <div className={cn("flex flex-col min-w-0", isCollapsed && "lg:hidden")}>
+              <h1 className="text-sm font-black tracking-tight text-foreground truncate">SmartERP</h1>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 w-fit">
+                Staff Portal
+              </span>
             </div>
           </div>
-          <div className={cn("flex items-center gap-1", isCollapsed && "lg:hidden")}>
+          <div className={cn("flex items-center gap-1 shrink-0", isCollapsed && "lg:hidden")}>
             <NotificationCenterDrawer />
             <ThemeToggle compact />
           </div>
