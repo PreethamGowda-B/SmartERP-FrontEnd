@@ -53,11 +53,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return
         }
 
-        // 2. If on a public page and tokens are missing or already expired, clear stale cache
-        // without blocking UI render on the network logout call.
+        // 2. If on a public page (e.g. landing page `/`) and tokens are missing or already expired,
+        // silently clear stale cached user state without calling signOut() / Android.logout()
+        // or triggering unnecessary /api/auth/refresh 401 errors.
         if (isPublic && (!at || isTokenExpired(at)) && !rt) {
           if (currentUser) {
-            void signOut()
+            try {
+              localStorage.removeItem("smarterp_user")
+              localStorage.removeItem("smarterp_admin_user")
+            } catch {}
           }
           if (isMounted) {
             setUser(null)

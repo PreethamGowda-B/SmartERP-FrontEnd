@@ -322,15 +322,24 @@ function handleLogout(
       ? `/customer/login${queryParam}`
       : `/auth/login${queryParam}`
 
-    if ((window as any).Android?.logout) {
-      (window as any).Android.logout()
-    } else if (
-      window.location.pathname !== "/" &&
-      window.location.pathname !== "/auth/login" &&
-      window.location.pathname !== "/customer/login" &&
-      window.location.pathname !== "/superadmin/login"
-    ) {
-      window.location.href = loginPath
+    const currentPath = window.location.pathname
+    const isPublicOrLoginPath =
+      currentPath === "/" ||
+      currentPath === "/pricing" ||
+      currentPath === "/features" ||
+      currentPath === "/about" ||
+      currentPath === "/contact" ||
+      currentPath === "/customer/landing" ||
+      currentPath.startsWith("/auth/login") ||
+      currentPath.startsWith("/customer/login") ||
+      currentPath.startsWith("/superadmin/login")
+
+    if (!isPublicOrLoginPath) {
+      if ((window as any).Android?.logout) {
+        (window as any).Android.logout()
+      } else {
+        window.location.href = loginPath
+      }
     }
     return true
   }

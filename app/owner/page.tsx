@@ -29,10 +29,13 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
+  Cell,
 } from "recharts"
 import { SubscriptionStatus } from "@/components/subscription-status"
 import { SkeletonCard } from "@/components/ui/skeleton-card"
@@ -43,8 +46,7 @@ import {
   KpiSparkline,
   OwnerAiAssistantCard,
   OwnerAiCreditCard,
-  OwnerSystemHealthCard,
-  type SystemHealthSnapshot,
+  OwnerMessagesCard,
 } from "@/components/owner/owner-dashboard-widgets"
 import { apiClient } from "@/lib/apiClient"
 import { useAuth } from "@/contexts/auth-context"
@@ -150,8 +152,6 @@ export default function OwnerDashboard() {
   const [financeError, setFinanceError] = useState(false)
   const [credits, setCredits] = useState<{ creditsRemaining: number; monthlyAllocation: number; planTier: string } | null>(null)
   const [creditsLoading, setCreditsLoading] = useState(true)
-  const [health, setHealth] = useState<SystemHealthSnapshot | null>(null)
-  const [healthLoading, setHealthLoading] = useState(true)
   const [loading, setLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [error, setError] = useState<{ title: string; message: string } | null>(null)
@@ -159,6 +159,7 @@ export default function OwnerDashboard() {
   const [approvalLoadError, setApprovalLoadError] = useState<string | null>(null)
   const [attentionItems, setAttentionItems] = useState<any[]>([])
   const [projectFilter, setProjectFilter] = useState<"all" | "in_progress" | "high_priority">("all")
+  const [overviewTab, setOverviewTab] = useState<"finance" | "jobs">("finance")
   const [timeRange, setTimeRange] = useState<TimeRange>("7D")
   const [currentTime, setCurrentTime] = useState<Date | null>(null)
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null)
@@ -200,9 +201,7 @@ export default function OwnerDashboard() {
     try {
       if (showLoading) setLoading(true)
       setError(null)
-      const healthStart = typeof performance !== "undefined" ? performance.now() : Date.now()
-
-      const [metricsRes, activityRes, approvalSettled, financeSettled, creditsSettled, healthSettled] =
+      const [metricsRes, activityRes, approvalSettled, financeSettled, creditsSettled] =
         await Promise.allSettled([
           apiClient<DashboardMetrics>("/api/dashboard/owner/metrics"),
           apiClient<RecentActivity[]>("/api/dashboard/owner/recent-activity"),
@@ -211,10 +210,6 @@ export default function OwnerDashboard() {
             .catch(() => ({ data: null, error: "Pending approvals could not be loaded. Please retry." })),
           apiClient<{ success: boolean; summary?: FinanceSummary }>("/api/finance/summary"),
           apiClient<any>("/api/ai/credits"),
-          apiClient<any>("/api/health").then((res) => {
-            const elapsed = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - healthStart)
-            return { res, elapsed }
-          }),
         ])
 
       if (metricsRes.status === "fulfilled") {
@@ -264,19 +259,6 @@ export default function OwnerDashboard() {
         })
       }
       setCreditsLoading(false)
-
-      if (healthSettled.status === "fulfilled" && healthSettled.value?.res) {
-        const r = healthSettled.value.res
-        setHealth({
-          status: String(r.status || "ok"),
-          database: r.database ? String(r.database) : undefined,
-          redis: r.redis ? String(r.redis) : undefined,
-          responseTimeMs: healthSettled.value.elapsed,
-        })
-      } else {
-        setHealth(null)
-      }
-      setHealthLoading(false)
 
       setLastSyncedAt(new Date())
 
@@ -368,6 +350,46 @@ export default function OwnerDashboard() {
     }
     return metrics.activeProjects
   }, [metrics?.activeProjects, projectFilter])
+
+  const recentMessages = useMemo(() => {
+    if (!Array.isArray(recentActivity)) return []
+    return recentActivity
+      .filter((item) => {
+        const t = `${item.type || ""} ${item.title || ""} ${item.message || ""}`.toLowerCase()
+        return t.includes("message") || t.includes("chat") || t.includes("reply")
+      })
+      .slice(0, 3)
+  }, [recentActivity])
+
+  const jobsChartData = useMemo(() => {
+    const projects = Array.isArray(metrics?.activeProjects) ? metrics.activeProjects : []
+    const counts = {
+      inProgress: 0,
+      accepted: 0,
+      open: 0,
+      highPriority: 0,
+      completed: 0,
+    }
+    for (const p of projects) {
+      const s = String(p.employee_status && p.employee_status !== "pending" ? p.employee_status : p.status || "").toLowerCase()
+      if (s === "in_progress" || s === "active") counts.inProgress += 1
+      else if (s === "accepted") counts.accepted += 1
+      else if (s === "completed") counts.completed += 1
+      else counts.open += 1
+      if (String(p.priority || "").toLowerCase() === "high" || String(p.priority || "").toLowerCase() === "urgent") {
+        counts.highPriority += 1
+      }
+    }
+    if (activeJobs === 0 && projects.length === 0) return []
+    return [
+      { label: "Active", count: activeJobs, color: "#2563eb" },
+      { label: "In Progress", count: counts.inProgress, color: "#4f46e5" },
+      { label: "Accepted", count: counts.accepted, color: "#0ea5e9" },
+      { label: "Open", count: counts.open, color: "#f59e0b" },
+      { label: "High Priority", count: counts.highPriority, color: "#ef4444" },
+      { label: "Completed", count: counts.completed, color: "#10b981" },
+    ]
+  }, [metrics?.activeProjects, activeJobs])
 
   // Real summary comparison chart derived ONLY from actual /api/finance/summary fields
   const financeChartData = useMemo(() => {
@@ -750,22 +772,52 @@ export default function OwnerDashboard() {
                   </h2>
                 </div>
 
-                <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800 self-start sm:self-auto">
-                  {(["7D", "30D", "90D", "1Y"] as TimeRange[]).map((range) => (
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                  <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
                     <button
-                      key={range}
                       type="button"
-                      onClick={() => setTimeRange(range)}
+                      onClick={() => setOverviewTab("finance")}
                       className={cn(
-                        "rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors",
-                        timeRange === range
+                        "rounded-lg px-3 py-1 text-[11px] font-bold transition-colors",
+                        overviewTab === "finance"
                           ? "bg-blue-600 text-white shadow-xs"
                           : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                       )}
                     >
-                      {range}
+                      Finance
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => setOverviewTab("jobs")}
+                      className={cn(
+                        "rounded-lg px-3 py-1 text-[11px] font-bold transition-colors",
+                        overviewTab === "jobs"
+                          ? "bg-blue-600 text-white shadow-xs"
+                          : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                      )}
+                    >
+                      Jobs
+                    </button>
+                  </div>
+                  {overviewTab === "finance" && (
+                    <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
+                      {(["7D", "30D", "90D", "1Y"] as TimeRange[]).map((range) => (
+                        <button
+                          key={range}
+                          type="button"
+                          onClick={() => setTimeRange(range)}
+                          className={cn(
+                            "rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors",
+                            timeRange === range
+                              ? "bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white"
+                              : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                          )}
+                        >
+                          {range}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -814,7 +866,41 @@ export default function OwnerDashboard() {
 
               {/* Responsive Chart or Honest Empty State */}
               <div className="mt-4 h-[210px] w-full">
-                {financeError ? (
+                {overviewTab === "jobs" ? (
+                  jobsChartData.length === 0 ? (
+                    <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-4 text-center dark:border-slate-700 dark:bg-slate-950/30">
+                      <Briefcase className="mb-2 h-7 w-7 text-slate-300" />
+                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        No active jobs recorded yet.
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        Create a job order to populate your live jobs breakdown.
+                      </p>
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={jobsChartData} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                        <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} width={36} />
+                        <Tooltip
+                          formatter={(value: any) => [Number(value || 0), "Jobs"]}
+                          contentStyle={{
+                            borderRadius: "12px",
+                            border: "1px solid #e2e8f0",
+                            boxShadow: "0 10px 25px rgba(15,23,42,0.08)",
+                            fontSize: "12px",
+                          }}
+                        />
+                        <Bar dataKey="count" radius={[8, 8, 0, 0]} maxBarSize={44}>
+                          {jobsChartData.map((entry) => (
+                            <Cell key={entry.label} fill={entry.color} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )
+                ) : financeError ? (
                   <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-4 text-center dark:border-slate-700 dark:bg-slate-950/30">
                     <BarChart3 className="mb-2 h-7 w-7 text-slate-300" />
                     <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -872,7 +958,9 @@ export default function OwnerDashboard() {
                 )}
               </div>
               <p className="mt-2 text-right text-[10px] text-slate-400">
-                Showing live ledger totals ({timeRange} view selector ready for period API breakdown).
+                {overviewTab === "jobs"
+                  ? "Live job status distribution from your active work orders."
+                  : `Showing live ledger totals (${timeRange} view selector ready for period API breakdown).`}
               </p>
             </div>
 
@@ -944,9 +1032,9 @@ export default function OwnerDashboard() {
             {/* AI Credit Usage */}
             <OwnerAiCreditCard credits={credits} loading={creditsLoading} />
 
-            {/* System Health */}
+            {/* Messages (Replaced System Health for Owner Portal) */}
             <div className="md:col-span-2 xl:col-span-1">
-              <OwnerSystemHealthCard health={health} loading={healthLoading} />
+              <OwnerMessagesCard messages={recentMessages} />
             </div>
           </div>
 

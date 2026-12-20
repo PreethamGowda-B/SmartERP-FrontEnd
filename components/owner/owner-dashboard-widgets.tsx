@@ -278,6 +278,87 @@ export function OwnerAiCreditCard({
   )
 }
 
+export function OwnerMessagesCard({
+  messages,
+}: {
+  messages: { id: string | number; title: string; message: string; created_at: string }[]
+}) {
+  const router = useRouter()
+
+  const formatTime = (dateStr: string) => {
+    if (!dateStr) return ""
+    const d = new Date(dateStr)
+    if (Number.isNaN(d.getTime())) return ""
+    const diffMin = Math.floor((Date.now() - d.getTime()) / 60_000)
+    if (diffMin < 1) return "Just now"
+    if (diffMin < 60) return `${diffMin}m ago`
+    const diffHr = Math.floor(diffMin / 60)
+    if (diffHr < 24) return `${diffHr}h ago`
+    return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+  }
+
+  return (
+    <div className="flex h-full flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_18px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400">
+            <Send className="h-3.5 w-3.5" />
+          </div>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Messages</h3>
+        </div>
+        <button
+          type="button"
+          onClick={() => router.push("/owner/messages")}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+        >
+          Open Messages <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <div className="mt-4 space-y-2.5 flex-1">
+        {messages.length > 0 ? (
+          messages.slice(0, 3).map((msg) => (
+            <button
+              key={msg.id}
+              type="button"
+              onClick={() => router.push("/owner/messages")}
+              className="flex w-full items-center justify-between gap-3 rounded-xl bg-slate-50/70 px-3 py-2.5 text-left transition hover:bg-blue-50/70 dark:bg-slate-950/50 dark:hover:bg-slate-800/60"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                  {msg.title || "New message"}
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {msg.message}
+                </p>
+              </div>
+              <span className="shrink-0 text-[10px] font-medium tabular-nums text-slate-400">
+                {formatTime(msg.created_at)}
+              </span>
+            </button>
+          ))
+        ) : (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-5 text-center dark:border-slate-700 dark:bg-slate-950/40">
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Team &amp; Customer Chat
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+              Message employees, HR, or customers directly.
+            </p>
+            <button
+              type="button"
+              onClick={() => router.push("/owner/messages")}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs transition hover:bg-blue-500"
+            >
+              <Send className="h-3 w-3" /> Open Inbox
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export type SystemHealthSnapshot = {
   status: string
   database?: string
