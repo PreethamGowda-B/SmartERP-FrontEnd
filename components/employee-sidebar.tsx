@@ -162,7 +162,7 @@ export function EmployeeSidebar() {
   return (
     <>
       {/* Mobile menu button */}
-      <div className={cn("lg:hidden fixed top-4 z-50 transition-all duration-300", isMobileMenuOpen ? "left-[212px]" : "left-4")}>
+      <div className={cn("lg:hidden fixed top-4 z-[60] transition-all duration-300", isMobileMenuOpen ? "left-[212px]" : "left-4")}>
         <Button variant="outline" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}>
           {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </Button>
@@ -171,7 +171,7 @@ export function EmployeeSidebar() {
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed inset-y-0 left-0 z-40 bg-card lg:bg-card/95 lg:backdrop-blur-md border-r border-border transform transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-dvh overflow-visible overscroll-y-contain",
+          "fixed inset-y-0 left-0 z-50 lg:z-40 bg-card lg:bg-card/95 lg:backdrop-blur-md border-r border-border transform transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-dvh overflow-visible overscroll-y-contain",
           isCollapsed ? "w-64 lg:w-20" : "w-64",
           isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full",
         )}
@@ -341,7 +341,7 @@ export function EmployeeSidebar() {
         </nav>
 
         {/* User Card & Sign Out */}
-        <div className="p-3 border-t border-border/80 shrink-0 bg-background/50">
+        <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border/80 shrink-0 bg-background/50">
           <div className="p-2.5 rounded-xl bg-card border border-border/80 shadow-xs">
             <div className="flex items-center gap-2.5 mb-2">
               <UserAvatar
@@ -373,7 +373,7 @@ export function EmployeeSidebar() {
 
       {/* Mobile overlay */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 bg-black/50 z-30 lg:hidden backdrop-blur-xs" onClick={() => setIsMobileMenuOpen(false)} />
+        <div className="fixed inset-0 bg-black/50 z-[45] lg:hidden backdrop-blur-xs" onClick={() => setIsMobileMenuOpen(false)} />
       )}
     </>
   )

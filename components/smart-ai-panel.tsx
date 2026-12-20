@@ -1256,9 +1256,32 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
             exit={reduceMotion ? { opacity: 0 } : { scale: 0.82, opacity: 0 }}
             className={cn(
               "fixed z-40 flex items-center justify-center transition-all duration-300",
-              pathname?.includes("/messages")
-                ? "bottom-24 right-3 sm:bottom-28 sm:right-6"
-                : "bottom-[max(env(safe-area-inset-bottom),0.75rem)] right-3 sm:bottom-6 sm:right-6"
+              (() => {
+                const isMessages = Boolean(pathname?.includes("/messages"))
+                const hasBottomNav =
+                  Boolean(pathname?.startsWith("/employee")) ||
+                  (Boolean(pathname?.startsWith("/customer")) &&
+                    pathname !== "/customer" &&
+                    ![
+                      "/customer/landing",
+                      "/customer/login",
+                      "/customer/signup",
+                      "/customer/verify-otp",
+                      "/customer/onboarding",
+                      "/customer/onboarding-wizard",
+                    ].some((p) => pathname === p || pathname?.startsWith(`${p}/`)))
+
+                if (isMessages && hasBottomNav) {
+                  return "bottom-[calc(env(safe-area-inset-bottom)+9.5rem)] right-2 lg:bottom-28 lg:right-6"
+                }
+                if (isMessages) {
+                  return "bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-3 sm:bottom-28 sm:right-6"
+                }
+                if (hasBottomNav) {
+                  return "bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] right-2 lg:bottom-6 lg:right-6"
+                }
+                return "bottom-[max(env(safe-area-inset-bottom),0.75rem)] right-3 sm:bottom-6 sm:right-6"
+              })()
             )}
           >
             <motion.button
@@ -1269,7 +1292,7 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
               title="Open SmartERP AI Operations Assistant"
               aria-label="Open SmartERP AI assistant"
               aria-haspopup="dialog"
-              className="group relative flex h-[86px] w-[76px] items-center justify-center overflow-visible rounded-[30px] border-0 bg-transparent p-0 shadow-none transition-[filter,transform] hover:drop-shadow-[0_12px_18px_rgba(79,70,229,.28)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-400/40 motion-reduce:transition-none sm:h-[104px] sm:w-[92px]"
+              className="group relative flex h-[68px] w-[60px] items-center justify-center overflow-visible rounded-[30px] border-0 bg-transparent p-0 shadow-none transition-[filter,transform] hover:drop-shadow-[0_12px_18px_rgba(79,70,229,.28)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-400/40 motion-reduce:transition-none sm:h-[86px] sm:w-[76px] lg:h-[104px] lg:w-[92px]"
             >
               <span className="pointer-events-none absolute bottom-2 left-1/2 h-3 w-12 -translate-x-1/2 rounded-full bg-violet-500/20 blur-md sm:bottom-3 sm:h-4 sm:w-16" />
               <SmartAIRobot mood={robotMood} size="lg" />
@@ -1313,7 +1336,10 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
               "right-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] h-[min(620px,calc(100dvh-1rem))] w-[min(400px,calc(100vw-1.5rem))] pt-[54px]",
               "max-sm:inset-0 max-sm:h-dvh max-sm:w-screen max-sm:rounded-none max-sm:pt-0",
               isExpanded && "inset-3 h-auto w-auto pt-0 max-sm:inset-0",
-              isMinimized && "inset-auto bottom-[max(env(safe-area-inset-bottom),1rem)] right-4 h-[132px] w-[min(360px,calc(100vw-2rem))] pt-0 max-sm:inset-auto max-sm:bottom-[max(env(safe-area-inset-bottom),0.75rem)] max-sm:right-3 max-sm:h-[132px] max-sm:w-[calc(100vw-1.5rem)]"
+              isMinimized &&
+                (pathname?.startsWith("/employee") || pathname?.startsWith("/customer")
+                  ? "inset-auto bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] right-3 h-[132px] w-[min(360px,calc(100vw-1.5rem))] pt-0 lg:bottom-[max(env(safe-area-inset-bottom),1rem)] lg:right-4"
+                  : "inset-auto bottom-[max(env(safe-area-inset-bottom),1rem)] right-4 h-[132px] w-[min(360px,calc(100vw-2rem))] pt-0 max-sm:inset-auto max-sm:bottom-[max(env(safe-area-inset-bottom),0.75rem)] max-sm:right-3 max-sm:h-[132px] max-sm:w-[calc(100vw-1.5rem)]")
             )}
             role="dialog"
             aria-modal="false"

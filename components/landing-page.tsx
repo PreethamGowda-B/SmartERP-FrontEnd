@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { AntigravityBackground } from "@/components/ui/antigravity-background"
+import { PricingSection } from "@/components/pricing-section"
 import {
   Building2,
   Users,
@@ -69,8 +70,6 @@ export function LandingPage() {
       router.prefetch("/auth/login?mode=signup")
       router.prefetch("/auth/login?mode=login")
       router.prefetch("/customer/landing")
-      router.prefetch("/pricing")
-      router.prefetch("/features")
     } catch (_) {}
   }, [router])
 
@@ -181,8 +180,8 @@ export function LandingPage() {
           {/* Navigation items */}
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-muted-foreground">
             <a href="#demo" className="hover:text-foreground transition-colors">Product Demo</a>
-            <Link href="/features" className="hover:text-foreground transition-colors">Features</Link>
-            <Link href="/pricing" className="hover:text-foreground transition-colors">Pricing</Link>
+            <a href="#features" className="hover:text-foreground transition-colors">Features</a>
+            <a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a>
             <a href="#benefits" className="hover:text-foreground transition-colors">Why SmartERP</a>
             <Link
               href="/customer/landing"
@@ -258,20 +257,20 @@ export function LandingPage() {
             >
               Product Demo
             </a>
-            <Link
-              href="/features"
+            <a
+              href="#features"
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
             >
               Features
-            </Link>
-            <Link
-              href="/pricing"
+            </a>
+            <a
+              href="#pricing"
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
             >
               Pricing
-            </Link>
+            </a>
             <a
               href="#benefits"
               onClick={() => setMobileMenuOpen(false)}
@@ -468,7 +467,7 @@ export function LandingPage() {
       </section>
 
       {/* ── 3. Product Demo Section ─────────────────────────────────────── */}
-      <section id="demo" ref={setSectionRef("demo")} className="py-20 px-4 sm:px-6 lg:px-8 relative bg-muted/30 border-y border-border/60">
+      <section id="demo" ref={setSectionRef("demo")} className="scroll-mt-20 py-20 px-4 sm:px-6 lg:px-8 relative bg-muted/30 border-y border-border/60">
         <div className="max-w-7xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 text-xs font-semibold mb-4">
             <Sparkles className="h-3.5 w-3.5" />
@@ -594,7 +593,7 @@ export function LandingPage() {
       </section>
 
       {/* ── 5. Features Grid Section ───────────────────────────────────── */}
-      <section ref={setSectionRef("features")} id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative">
+      <section ref={setSectionRef("features")} id="features" className="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative">
         <div className="text-center mb-14">
           <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
             Built for Field Operations & Scalability
@@ -624,7 +623,7 @@ export function LandingPage() {
       </section>
 
       {/* ── 6. Benefits Section ───────────────────────────────────────── */}
-      <section ref={setSectionRef("benefits")} id="benefits" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative">
+      <section ref={setSectionRef("benefits")} id="benefits" className="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div>
             <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-6">
@@ -656,6 +655,11 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* ── 6b. Pricing Section ─────────────────────────────────────────── */}
+      <div ref={setSectionRef("pricing")} className="bg-muted/30 border-y border-border/60">
+        <PricingSection id="pricing" headingAs="h2" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20" />
+      </div>
 
       {/* ── 7. Primary CTA Section ──────────────────────────────────────── */}
       <section ref={setSectionRef("cta")} id="cta" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -746,8 +750,8 @@ export function LandingPage() {
               <h4 className="font-bold text-xs uppercase tracking-wider text-foreground mb-3">Product</h4>
               <ul className="space-y-2 text-xs text-muted-foreground">
                 <li><a href="#demo" className="hover:text-foreground transition-colors">Interactive Demo</a></li>
-                <li><Link href="/features" className="hover:text-foreground transition-colors">Features</Link></li>
-                <li><Link href="/pricing" className="hover:text-foreground transition-colors">Pricing Plans</Link></li>
+                <li><a href="#features" className="hover:text-foreground transition-colors">Features</a></li>
+                <li><a href="#pricing" className="hover:text-foreground transition-colors">Pricing Plans</a></li>
                 <li><a href="#benefits" className="hover:text-foreground transition-colors">Why SmartERP</a></li>
               </ul>
             </div>

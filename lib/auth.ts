@@ -9,6 +9,7 @@ export interface User {
   name: string
   role: "owner" | "employee" | "super_admin" | "hr"
   avatar?: string
+  avatar_url?: string | null
   phone?: string
   position?: string
   department?: string

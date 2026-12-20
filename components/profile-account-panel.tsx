@@ -8,6 +8,7 @@ import { UserAvatar } from "@/components/ui/user-avatar"
 import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/ui/enterprise"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { useAuth } from "@/contexts/auth-context"
 
 interface ProfileData {
   id: string
@@ -35,6 +36,7 @@ interface SessionItem {
  * /api/settings/change-password, /api/auth/sessions, /api/auth/logout-all).
  */
 export function ProfileAccountPanel() {
+  const { user, setUser } = useAuth()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [sessions, setSessions] = useState<SessionItem[]>([])
@@ -116,6 +118,14 @@ export function ProfileAccountPanel() {
       })
       if (res?.avatar_url) {
         setProfile((prev) => (prev ? { ...prev, avatar_url: res.avatar_url } : prev))
+        if (user) {
+          const updatedUser = { ...user, avatar_url: res.avatar_url }
+          setUser(updatedUser)
+          try {
+            const profileKey = user.role === "super_admin" ? "smarterp_admin_user" : "smarterp_user"
+            localStorage.setItem(profileKey, JSON.stringify(updatedUser))
+          } catch {}
+        }
         toast.success("Profile photo updated.")
       }
     } catch (err: any) {
@@ -130,6 +140,14 @@ export function ProfileAccountPanel() {
     try {
       await apiClient("/api/settings/avatar", { method: "DELETE" })
       setProfile((prev) => (prev ? { ...prev, avatar_url: null } : prev))
+      if (user) {
+        const updatedUser = { ...user, avatar_url: null }
+        setUser(updatedUser)
+        try {
+          const profileKey = user.role === "super_admin" ? "smarterp_admin_user" : "smarterp_user"
+          localStorage.setItem(profileKey, JSON.stringify(updatedUser))
+        } catch {}
+      }
       toast.success("Profile photo removed.")
     } catch (err: any) {
       toast.error(err?.message || "Could not remove profile photo.")
