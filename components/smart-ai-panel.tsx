@@ -99,10 +99,43 @@ const MODEL_SPECS = [
   { key: "executive", label: "Executive AI", description: "KPIs, forecasts, analytics", icon: BarChart3, plan: "pro", color: "from-indigo-500 to-blue-700" },
 ]
 
+const AI_PLAN_TIERS = [
+  {
+    key: "basic",
+    label: "Basic AI",
+    description: "Everyday ERP, jobs, attendance & leave",
+    targetModel: "auto",
+    icon: Bot,
+    badge: "Starter",
+    accent: "from-slate-500 to-slate-700",
+    requiredScope: "general",
+  },
+  {
+    key: "pro",
+    label: "Pro AI",
+    description: "Multi-agent analysis, CNC & reports",
+    targetModel: "auto",
+    icon: Sparkles,
+    badge: "Pro",
+    accent: "from-blue-600 to-indigo-600",
+    requiredScope: "cnc",
+  },
+  {
+    key: "enterprise",
+    label: "Enterprise AI",
+    description: "Executive BI, finance, payroll & GST",
+    targetModel: "auto",
+    icon: Brain,
+    badge: "Enterprise",
+    accent: "from-violet-600 to-purple-700",
+    requiredScope: "executive",
+  },
+] as const
+
 const MODEL_DISPLAY_NAMES: Record<string, string> = {
-  auto: "SmartERP Intelligence", cnc: "CNC Service AI", general: "General Assistant", finance: "Finance AI",
-  inventory: "Inventory Expert", attendance: "Attendance AI", payroll: "Payroll AI",
-  hr: "HR Assistant", gst: "GST Intelligence", executive: "Executive AI",
+  auto: "SmartERP AI", cnc: "CNC Diagnosis", general: "SmartERP AI", finance: "Finance Intelligence",
+  inventory: "Inventory Intelligence", attendance: "Attendance Intelligence", payroll: "Payroll Intelligence",
+  hr: "HR Intelligence", gst: "GST Intelligence", executive: "Executive Intelligence",
 }
 
 const FEEDBACK_PATTERNS = [
@@ -1566,42 +1599,76 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
                           transition={reduceMotion ? { duration: 0 } : { duration: 0.15 }}
                           className="overflow-hidden mt-2"
                         >
-                          <div className="grid grid-cols-2 gap-1.5">
-                            {MODEL_SPECS.map(model => {
-                              const isSelected = isMultiAgent
-                                ? multiAgentScopes.includes(model.key)
-                                : selectedModel === model.key
-                              return (
-                                <button
-                                  key={model.key}
-                                  onClick={() => {
-                                    if (isMultiAgent && model.key !== "auto") {
-                                      toggleScope(model.key)
-                                    } else {
-                                      setSelectedModel(model.key)
+                          <div className="space-y-1.5">
+                            <div className="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              AI Plan Experience
+                            </div>
+                            <div className="grid grid-cols-1 gap-1.5">
+                              {AI_PLAN_TIERS.map((tier) => {
+                                const locked = isModelLocked(tier.requiredScope)
+                                const Icon = tier.icon
+                                return (
+                                  <button
+                                    key={tier.key}
+                                    type="button"
+                                    onClick={() => {
+                                      if (locked) {
+                                        toast.info(`${tier.label} is controlled by your company owner's subscription plan.`)
+                                        return
+                                      }
+                                      setSelectedModel(tier.targetModel)
+                                      setIsMultiAgent(tier.key !== "basic")
                                       setShowModelSelector(false)
-                                    }
-                                  }}
-                                  className={cn(
-                                    "flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-all group",
-                                    isSelected
-                                      ? "border-violet-500/50 bg-violet-500/10"
-                                      : "border-border/40 bg-muted/20 hover:bg-muted/50"
-                                  )}
-                                >
-                                  <div className={cn("w-6 h-6 rounded-lg bg-linear-to-br flex items-center justify-center shrink-0", model.color)}>
-                                    <model.icon className="h-3.5 w-3.5 text-white" />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="text-[11px] font-bold text-foreground truncate flex items-center gap-1">
-                                      {model.label}
-                                      {isModelLocked(model.key) && <Lock className="h-2.5 w-2.5 text-amber-500" />}
+                                    }}
+                                    className={cn(
+                                      "flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all",
+                                      locked
+                                        ? "border-slate-200 bg-slate-50/70 opacity-75 cursor-not-allowed"
+                                        : "border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/40"
+                                    )}
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className={cn("w-7 h-7 rounded-lg bg-linear-to-br flex items-center justify-center shrink-0 shadow-xs", tier.accent)}>
+                                        <Icon className="h-3.5 w-3.5 text-white" />
+                                      </div>
+                                      <div className="min-w-0">
+                                        <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                                          {tier.label}
+                                          {locked && <Lock className="h-3 w-3 text-amber-500" />}
+                                        </div>
+                                        <div className="text-[10px] text-slate-500 truncate">{tier.description}</div>
+                                      </div>
                                     </div>
-                                    <div className="text-[9px] text-muted-foreground truncate">{model.description}</div>
-                                  </div>
-                                </button>
-                              )
-                            })}
+                                    <span className={cn(
+                                      "text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full shrink-0",
+                                      locked
+                                        ? "bg-amber-100 text-amber-700"
+                                        : "bg-blue-50 text-blue-700"
+                                    )}>
+                                      {locked ? "Locked" : tier.badge}
+                                    </span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isModelLocked("cnc")) {
+                                  toast.info("CNC Diagnosis requires a Pro AI or Enterprise AI company subscription.")
+                                  return
+                                }
+                                setSelectedModel("cnc")
+                                setShowModelSelector(false)
+                              }}
+                              className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-amber-200/80 bg-amber-50/50 hover:bg-amber-50 text-left text-[11px] font-semibold text-amber-800 transition-colors"
+                            >
+                              <span className="flex items-center gap-1.5">
+                                <Cpu className="h-3.5 w-3.5 text-amber-600" />
+                                Open CNC Machine Diagnosis
+                              </span>
+                              {isModelLocked("cnc") && <Lock className="h-3 w-3 text-amber-600" />}
+                            </button>
                           </div>
                         </motion.div>
                       )}

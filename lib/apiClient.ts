@@ -412,8 +412,15 @@ export async function refreshAccessToken(targetPath?: string): Promise<string | 
     let response: Response
     const refreshController = typeof AbortController !== "undefined" ? new AbortController() : null
     const refreshTimeoutId = refreshController ? setTimeout(() => refreshController.abort(), 12000) : null
+    const isCustomerRefresh = Boolean(
+      targetPath?.startsWith("/api/customer") ||
+      (typeof window !== "undefined" && window.location.pathname.startsWith("/customer"))
+    )
+    const refreshEndpoint = isCustomerRefresh
+      ? `${baseUrl}/api/customer/auth/refresh`
+      : `${baseUrl}/api/auth/refresh`
     try {
-      response = await fetch(`${baseUrl}/api/auth/refresh`, {
+      response = await fetch(refreshEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -442,8 +449,11 @@ export async function refreshAccessToken(targetPath?: string): Promise<string | 
             const current = getAuthToken(targetPath)
             return current && !isTokenExpired(current) ? current : null
           }
-          setTokens(data.accessToken, data.refreshToken || expectedRefreshToken, isAdmin)
-          syncWithAndroid(data.accessToken, data.refreshToken)
+          const nextRefreshToken = data.graceWindow
+            ? (expectedRefreshToken || "")
+            : (data.refreshToken || expectedRefreshToken)
+          setTokens(data.accessToken, nextRefreshToken, isAdmin)
+          syncWithAndroid(data.accessToken, data.graceWindow ? null : data.refreshToken)
           refreshOutcomes.set(rt, "success")
           return data.accessToken
         }

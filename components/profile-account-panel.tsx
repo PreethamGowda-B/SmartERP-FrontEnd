@@ -45,6 +45,25 @@ export function ProfileAccountPanel() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [savingPassword, setSavingPassword] = useState(false)
   const [revokingAll, setRevokingAll] = useState(false)
+  const [sessionsError, setSessionsError] = useState<string | null>(null)
+  const [loadingSessions, setLoadingSessions] = useState(false)
+
+  const loadSessions = async () => {
+    setLoadingSessions(true)
+    setSessionsError(null)
+    try {
+      const sessRes = await apiClient("/api/auth/sessions")
+      if (sessRes && Array.isArray(sessRes.sessions)) {
+        setSessions(sessRes.sessions)
+      } else {
+        setSessions([])
+      }
+    } catch (err: any) {
+      setSessionsError(err?.message || "Could not load active sessions.")
+    } finally {
+      setLoadingSessions(false)
+    }
+  }
 
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
@@ -67,6 +86,9 @@ export function ProfileAccountPanel() {
       }
       if (sessRes && Array.isArray(sessRes.sessions)) {
         setSessions(sessRes.sessions)
+        setSessionsError(null)
+      } else if (sessRes === null) {
+        setSessionsError("Could not load active sessions. Please retry.")
       }
       setLoading(false)
     })
@@ -397,7 +419,14 @@ export function ProfileAccountPanel() {
         </div>
 
         <div className="divide-y divide-border">
-          {sessions.length === 0 ? (
+          {sessionsError ? (
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-4">
+              <p className="text-sm text-destructive">{sessionsError}</p>
+              <Button type="button" variant="outline" size="sm" disabled={loadingSessions} onClick={loadSessions}>
+                {loadingSessions ? "Retrying…" : "Retry"}
+              </Button>
+            </div>
+          ) : sessions.length === 0 ? (
             <p className="py-4 text-sm text-muted-foreground">No active sessions found.</p>
           ) : (
             sessions.map((s) => (
