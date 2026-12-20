@@ -705,6 +705,27 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
     }
   }
 
+  // Allow dashboard quick actions and prompt launchers to open SmartERP AI with a prefilled prompt.
+  React.useEffect(() => {
+    const onExternalPrompt = (event: Event) => {
+      const detail = (event as CustomEvent<{ prompt?: string; scope?: string }>).detail
+      setIsOpen(true)
+      setIsMinimized(false)
+      setIsExpanded(false)
+      if (!activeConvId) {
+        startNewConversation()
+      }
+      if (detail?.scope) {
+        setSelectedModel(detail.scope)
+      }
+      if (detail?.prompt) {
+        setInput(detail.prompt)
+      }
+    }
+    window.addEventListener("smarterp:ai-prompt", onExternalPrompt)
+    return () => window.removeEventListener("smarterp:ai-prompt", onExternalPrompt)
+  }, [activeConvId]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Save messages to active conversation
   function persistMessages(msgs: AIMessage[]) {
     if (!activeConvId) return
