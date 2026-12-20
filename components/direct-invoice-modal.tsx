@@ -285,8 +285,9 @@ export function DirectInvoiceModal({
         setCreatedInvoiceResult(res)
         setStep("success")
         toast({
-          title: "Direct Invoice Issued! 🧾",
-          description: `Invoice ${res.invoice.invoice_number} generated successfully.`,
+          variant: "success",
+          title: "Invoice Issued Successfully",
+          description: `Invoice ${res.invoice.invoice_number} is ready to print, download, or share.`,
         })
         onInvoiceCreated(res.invoice)
       }
