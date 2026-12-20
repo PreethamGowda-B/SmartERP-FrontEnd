@@ -1147,12 +1147,14 @@ function SmartAIPanelInner({ user, pathname }: { user: any; pathname: string }) 
         friendlyText = "SmartERP couldn't be reached. Your device may be offline or the service may be temporarily unavailable. Check your connection and retry."
       } else if (err?.name === "AbortError" || err?.name === "TimeoutError") {
         friendlyText = "The AI request timed out. Your session is still available; please retry."
-      } else if (["AI_PROVIDER_NOT_CONFIGURED", "AI_PROVIDER_UNAVAILABLE", "AI_DATA_UNAVAILABLE", "AI_TOOL_EXECUTION_FAILED", "AI_AGENT_ITERATION_LIMIT", "AI_TOOL_ARGUMENTS_INVALID", "AI_WORKFLOW_NOT_IMPLEMENTED", "AI_EMPTY_RESPONSE", "AI_AGENT_FAILED", "AI_REQUEST_TIMEOUT"].includes(err?.code) && apiMessage) {
+      } else if (["AI_PROVIDER_NOT_CONFIGURED", "AI_PROVIDER_UNAVAILABLE", "AI_DATA_UNAVAILABLE", "AI_TOOL_EXECUTION_FAILED", "AI_AGENT_ITERATION_LIMIT", "AI_TOOL_ARGUMENTS_INVALID", "AI_WORKFLOW_NOT_IMPLEMENTED", "AI_EMPTY_RESPONSE", "AI_AGENT_FAILED", "AI_REQUEST_TIMEOUT", "AI_MODEL_NOT_INCLUDED", "AI_PLAN_UNAVAILABLE", "AI_MODEL_SELECTION_INVALID"].includes(err?.code) && apiMessage) {
         friendlyText = apiMessage
       } else if (err?.status === 429) {
         friendlyText = "SmartERP AI is receiving too many requests right now. Wait briefly and try again."
       } else if (err?.status >= 500) {
-        friendlyText = "SmartERP AI is temporarily unavailable. No successful result was returned; please retry shortly."
+        friendlyText = apiMessage || "SmartERP AI is temporarily unavailable. No successful result was returned; please retry shortly."
+      } else if (apiMessage && typeof apiMessage === "string" && apiMessage.length < 180 && !apiMessage.toLowerCase().includes("failed to fetch")) {
+        friendlyText = apiMessage
       }
 
       const errorMsg: AIMessage = {
