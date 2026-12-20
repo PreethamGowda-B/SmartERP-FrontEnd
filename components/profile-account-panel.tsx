@@ -71,6 +71,20 @@ export function ProfileAccountPanel() {
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
 
+  const syncAuthUser = (patch: Partial<NonNullable<typeof user>>) => {
+    const base = user
+    if (!base) return
+    const updatedUser = { ...base, ...patch }
+    setUser(updatedUser)
+    try {
+      const profileKey = base.role === "super_admin" ? "smarterp_admin_user" : "smarterp_user"
+      localStorage.setItem(profileKey, JSON.stringify(updatedUser))
+    } catch {}
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("smarterp:profile-updated", { detail: patch }))
+    }
+  }
+
   useEffect(() => {
     let active = true
     Promise.all([
@@ -83,6 +97,12 @@ export function ProfileAccountPanel() {
         setProfile(p)
         setName(p.name || "")
         setPhone(p.phone || "")
+        if (typeof window !== "undefined") {
+          const nextAvatar = p.avatar_url ?? null
+          if ((user as { avatar_url?: string | null } | null)?.avatar_url !== nextAvatar || user?.name !== p.name) {
+            syncAuthUser({ avatar_url: nextAvatar, name: p.name || user?.name })
+          }
+        }
       }
       if (sessRes && Array.isArray(sessRes.sessions)) {
         setSessions(sessRes.sessions)
@@ -140,14 +160,7 @@ export function ProfileAccountPanel() {
       })
       if (res?.avatar_url) {
         setProfile((prev) => (prev ? { ...prev, avatar_url: res.avatar_url } : prev))
-        if (user) {
-          const updatedUser = { ...user, avatar_url: res.avatar_url }
-          setUser(updatedUser)
-          try {
-            const profileKey = user.role === "super_admin" ? "smarterp_admin_user" : "smarterp_user"
-            localStorage.setItem(profileKey, JSON.stringify(updatedUser))
-          } catch {}
-        }
+        syncAuthUser({ avatar_url: res.avatar_url })
         toast.success("Profile photo updated.")
       }
     } catch (err: any) {
@@ -162,14 +175,7 @@ export function ProfileAccountPanel() {
     try {
       await apiClient("/api/settings/avatar", { method: "DELETE" })
       setProfile((prev) => (prev ? { ...prev, avatar_url: null } : prev))
-      if (user) {
-        const updatedUser = { ...user, avatar_url: null }
-        setUser(updatedUser)
-        try {
-          const profileKey = user.role === "super_admin" ? "smarterp_admin_user" : "smarterp_user"
-          localStorage.setItem(profileKey, JSON.stringify(updatedUser))
-        } catch {}
-      }
+      syncAuthUser({ avatar_url: null })
       toast.success("Profile photo removed.")
     } catch (err: any) {
       toast.error(err?.message || "Could not remove profile photo.")

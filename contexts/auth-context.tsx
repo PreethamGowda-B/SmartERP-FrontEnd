@@ -85,12 +85,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             clearTimeout(meTimeoutId)
 
             if (meRes.ok && isMounted) {
-              const freshUser = await meRes.json()
+              const rawFresh = await meRes.json()
+              const freshUser = {
+                ...rawFresh,
+                ...(!("avatar_url" in rawFresh) && currentUser?.avatar_url ? { avatar_url: currentUser.avatar_url } : {}),
+              }
               setUser(freshUser)
               const profileKey = freshUser.role === "super_admin" ? "smarterp_admin_user" : "smarterp_user"
               localStorage.setItem(profileKey, JSON.stringify(freshUser))
               if (freshUser.company_code) {
                 localStorage.setItem("company_code", freshUser.company_code)
+              }
+              // Backfill avatar_url from /api/settings/profile if /api/auth/me did not include it
+              if (!freshUser.avatar_url && freshUser.role !== "super_admin") {
+                fetch(`${apiUrl}/api/settings/profile`, {
+                  headers: { Authorization: `Bearer ${at}` },
+                  credentials: "include",
+                })
+                  .then((r) => (r.ok ? r.json() : null))
+                  .then((prof) => {
+                    const p = prof?.user || prof?.profile || prof
+                    if (isMounted && p?.avatar_url) {
+                      const enriched = { ...freshUser, avatar_url: p.avatar_url }
+                      setUser(enriched)
+                      try { localStorage.setItem(profileKey, JSON.stringify(enriched)) } catch {}
+                    }
+                  })
+                  .catch(() => {})
               }
               logger.log("[v0] ✅ Profile synced with latest DB state")
               if (isMounted) setIsLoading(false)
@@ -160,12 +181,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               clearTimeout(meTimeoutId)
 
               if (meRes.ok && isMounted) {
-                const freshUser = await meRes.json()
+                const rawFresh = await meRes.json()
+                const freshUser = {
+                  ...rawFresh,
+                  ...(!("avatar_url" in rawFresh) && currentUser?.avatar_url ? { avatar_url: currentUser.avatar_url } : {}),
+                }
                 setUser(freshUser)
                 const profileKey = freshUser.role === "super_admin" ? "smarterp_admin_user" : "smarterp_user"
                 localStorage.setItem(profileKey, JSON.stringify(freshUser))
                 if (freshUser.company_code) {
                   localStorage.setItem("company_code", freshUser.company_code)
+                }
+                if (!freshUser.avatar_url && freshUser.role !== "super_admin") {
+                  fetch(`${apiUrl}/api/settings/profile`, {
+                    headers: { Authorization: `Bearer ${freshToken}` },
+                    credentials: "include",
+                  })
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then((prof) => {
+                      const p = prof?.user || prof?.profile || prof
+                      if (isMounted && p?.avatar_url) {
+                        const enriched = { ...freshUser, avatar_url: p.avatar_url }
+                        setUser(enriched)
+                        try { localStorage.setItem(profileKey, JSON.stringify(enriched)) } catch {}
+                      }
+                    })
+                    .catch(() => {})
                 }
                 logger.log("[v0] ✅ Profile synced with latest DB state")
               } else if (currentUser && isMounted) {
@@ -187,8 +228,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     initAuth()
-    
-    return () => { isMounted = false }
+
+    const handleProfileUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<Partial<User>>).detail
+      if (!detail || !isMounted) return
+      setUser((prev) => {
+        if (!prev) return prev
+        const next = { ...prev, ...detail }
+        try {
+          const profileKey = next.role === "super_admin" ? "smarterp_admin_user" : "smarterp_user"
+          localStorage.setItem(profileKey, JSON.stringify(next))
+        } catch {}
+        return next
+      })
+    }
+    window.addEventListener("smarterp:profile-updated", handleProfileUpdated)
+
+    return () => {
+      isMounted = false
+      window.removeEventListener("smarterp:profile-updated", handleProfileUpdated)
+    }
   }, [])
 
   // Sync with Sentry
