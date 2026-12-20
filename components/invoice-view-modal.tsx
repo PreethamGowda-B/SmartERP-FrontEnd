@@ -203,7 +203,7 @@ export function InvoiceViewModal({
                   <Building className="h-3.5 w-3.5 text-indigo-500" /> Issuer
                 </div>
                 <div className="font-extrabold text-base text-foreground">
-                  {company.legal_name || company.name || "Business Enterprise"}
+                  {company.legal_name || company.name || company.company_name || "SmartERP"}
                 </div>
                 {company.address && (
                   <div className="text-xs text-muted-foreground">

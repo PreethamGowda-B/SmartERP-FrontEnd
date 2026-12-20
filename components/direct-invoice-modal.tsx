@@ -57,6 +57,7 @@ export function DirectInvoiceModal({
   const [customerMode, setCustomerMode] = useState<"quick_add" | "existing">("quick_add")
   const [existingCustomers, setExistingCustomers] = useState<any[]>([])
   const [inventoryItems, setInventoryItems] = useState<any[]>([])
+  const [companyProfile, setCompanyProfile] = useState<any>(null)
   const [loadingLookups, setLoadingLookups] = useState(false)
 
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("")
@@ -106,9 +107,10 @@ export function DirectInvoiceModal({
   const fetchLookups = async () => {
     try {
       setLoadingLookups(true)
-      const [customerResult, invRes] = await Promise.all([
+      const [customerResult, invRes, compRes] = await Promise.all([
         apiClient<{ success: boolean; customers: any[] }>("/api/invoices/customers/search").catch(() => ({ success: false, customers: [] })),
         apiClient<{ success: boolean; items: any[] }>("/api/invoices/inventory/search").catch(() => ({ success: false, items: [] })),
+        apiClient<any>("/api/settings/company-info").catch(() => null),
       ])
 
       if (customerResult?.success && customerResult.customers) {
@@ -116,6 +118,9 @@ export function DirectInvoiceModal({
       }
       if (invRes?.success && invRes.items) {
         setInventoryItems(invRes.items)
+      }
+      if (compRes && (compRes.name || compRes.legal_name || compRes.company_name)) {
+        setCompanyProfile(compRes)
       }
     } catch (_) {
     } finally {
@@ -323,7 +328,12 @@ export function DirectInvoiceModal({
         amount_paid: paymentStatus === "paid" ? calculations.grandTotal : 0,
         amount_due: paymentStatus === "paid" ? 0 : calculations.grandTotal,
       },
-      company: createdInvoiceResult.company || {},
+      company:
+        createdInvoiceResult.company?.legal_name ||
+        createdInvoiceResult.company?.name ||
+        createdInvoiceResult.company?.company_name
+          ? createdInvoiceResult.company
+          : companyProfile || {},
       lineItems: lineItems.map((item) => ({
         description: item.description,
         hsn_code: item.hsn_code,

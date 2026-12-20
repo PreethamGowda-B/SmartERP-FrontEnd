@@ -94,8 +94,22 @@ export function printInvoiceDocument(data: InvoicePrintData) {
       maximumFractionDigits: 2,
     })
 
-  const companyName = company.legal_name || company.name || "BUSINESS ENTERPRISE"
-  const companyAddr = [company.address, company.city, company.state, company.pincode].filter(Boolean).join(", ")
+  let storedCompany: any = null
+  if (typeof window !== "undefined") {
+    try {
+      const raw = localStorage.getItem("company_info") || localStorage.getItem("smarterp-company-profile")
+      if (raw) storedCompany = JSON.parse(raw)
+    } catch {}
+  }
+  const mergedCompany = { ...(storedCompany || {}), ...(company || {}) }
+  const fallbackCompanyName = typeof window !== "undefined" ? (localStorage.getItem("company_name") || "") : ""
+  const companyName =
+    mergedCompany.legal_name ||
+    mergedCompany.name ||
+    mergedCompany.company_name ||
+    fallbackCompanyName ||
+    "SmartERP"
+  const companyAddr = [mergedCompany.address, mergedCompany.city, mergedCompany.state, mergedCompany.pincode].filter(Boolean).join(", ")
 
   const status = String(invoice.status || "issued").toLowerCase()
   const statusColor =
@@ -516,7 +530,7 @@ export function printInvoiceDocument(data: InvoicePrintData) {
         ${invoice.customer_address ? `<div class="party-detail">${invoice.customer_address}</div>` : ""}
         ${invoice.customer_phone ? `<div class="party-detail">Phone: ${invoice.customer_phone}</div>` : ""}
         ${invoice.customer_email ? `<div class="party-detail">Email: ${invoice.customer_email}</div>` : ""}
-        ${invoice.customer_gstin ? `<div><span class="gstin-tag">GSTIN: ${invoice.customer_gstin}</span></div>` : ""}
+        ${invoice.customer_gstin && /^[0-9A-Za-z]{10,15}$/.test(String(invoice.customer_gstin).trim()) ? `<div><span class="gstin-tag">GSTIN: ${invoice.customer_gstin}</span></div>` : ""}
       </div>
       <div class="party-col">
         <div class="section-label">Billing & Terms Information</div>
