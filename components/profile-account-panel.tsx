@@ -72,7 +72,16 @@ export function ProfileAccountPanel() {
   const [confirmPassword, setConfirmPassword] = useState("")
 
   const syncAuthUser = (patch: Partial<NonNullable<typeof user>>) => {
-    const base = user
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("smarterp:profile-updated", { detail: patch }))
+    }
+    let base = user
+    if (!base && typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("smarterp_admin_user") || localStorage.getItem("smarterp_user")
+        if (stored) base = JSON.parse(stored)
+      } catch {}
+    }
     if (!base) return
     const updatedUser = { ...base, ...patch }
     setUser(updatedUser)
@@ -80,9 +89,6 @@ export function ProfileAccountPanel() {
       const profileKey = base.role === "super_admin" ? "smarterp_admin_user" : "smarterp_user"
       localStorage.setItem(profileKey, JSON.stringify(updatedUser))
     } catch {}
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("smarterp:profile-updated", { detail: patch }))
-    }
   }
 
   useEffect(() => {

@@ -110,9 +110,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   .then((prof) => {
                     const p = prof?.user || prof?.profile || prof
                     if (isMounted && p?.avatar_url) {
-                      const enriched = { ...freshUser, avatar_url: p.avatar_url }
-                      setUser(enriched)
-                      try { localStorage.setItem(profileKey, JSON.stringify(enriched)) } catch {}
+                      setUser((prev) => {
+                        const base = prev || freshUser
+                        const enriched = { ...base, avatar_url: p.avatar_url }
+                        try { localStorage.setItem(profileKey, JSON.stringify(enriched)) } catch {}
+                        return enriched
+                      })
                     }
                   })
                   .catch(() => {})
@@ -205,9 +208,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     .then((prof) => {
                       const p = prof?.user || prof?.profile || prof
                       if (isMounted && p?.avatar_url) {
-                        const enriched = { ...freshUser, avatar_url: p.avatar_url }
-                        setUser(enriched)
-                        try { localStorage.setItem(profileKey, JSON.stringify(enriched)) } catch {}
+                        setUser((prev) => {
+                          const base = prev || freshUser
+                          const enriched = { ...base, avatar_url: p.avatar_url }
+                          try { localStorage.setItem(profileKey, JSON.stringify(enriched)) } catch {}
+                          return enriched
+                        })
                       }
                     })
                     .catch(() => {})
