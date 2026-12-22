@@ -311,6 +311,31 @@ export function LandingPage() {
           transform: translateX(-120%);
           animation: smarterp-shimmer 3.8s ease-in-out infinite;
         }
+        @keyframes smarterp-orbit-spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes smarterp-orbit-spin-rev {
+          from { transform: rotate(360deg); }
+          to { transform: rotate(0deg); }
+        }
+        @keyframes smarterp-float-slow {
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+          50% { transform: translate3d(0, -14px, 0) rotate(2deg); }
+        }
+        @keyframes smarterp-float-reverse {
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+          50% { transform: translate3d(0, 14px, 0) rotate(-2deg); }
+        }
+        @keyframes smarterp-beam-glide {
+          0%, 100% { transform: translate3d(-6%, 0, 0) rotate(-18deg); opacity: 0.35; }
+          50% { transform: translate3d(6%, 3%, 0) rotate(-18deg); opacity: 0.6; }
+        }
+        .smarterp-orbit-cw { animation: smarterp-orbit-spin 64s linear infinite; }
+        .smarterp-orbit-ccw { animation: smarterp-orbit-spin-rev 48s linear infinite; }
+        .smarterp-float-slow { animation: smarterp-float-slow 8s ease-in-out infinite; }
+        .smarterp-float-rev { animation: smarterp-float-reverse 9.5s ease-in-out infinite; }
+        .smarterp-beam { animation: smarterp-beam-glide 14s ease-in-out infinite; }
       `}</style>
 
       {/* Top Scroll Progress Bar */}
@@ -319,24 +344,70 @@ export function LandingPage() {
         className="fixed top-0 left-0 right-0 z-[60] h-[3px] origin-left bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-500"
       />
 
-      {/* Pure Light Ambient Background Mesh (NO dark colors) */}
+      {/* Pure Light Ambient Background Mesh & Floating Geometric Architecture (NO dark colors) */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-gradient-to-b from-[#F4F8FF] via-white to-[#F8FAFF]" aria-hidden="true">
         {/* Crisp architectural dot grid */}
         <div
-          className="absolute inset-0 opacity-[0.45]"
+          className="absolute inset-0 opacity-[0.48]"
           style={{
             backgroundImage:
-              "radial-gradient(circle, rgba(148,163,184,0.38) 1px, transparent 1px)",
+              "radial-gradient(circle, rgba(148,163,184,0.4) 1px, transparent 1px)",
             backgroundSize: "28px 28px",
-            maskImage: "radial-gradient(ellipse 85% 65% at 50% 18%, black 35%, transparent 100%)",
-            WebkitMaskImage: "radial-gradient(ellipse 85% 65% at 50% 18%, black 35%, transparent 100%)",
+            maskImage: "radial-gradient(ellipse 90% 70% at 50% 20%, black 40%, transparent 100%)",
+            WebkitMaskImage: "radial-gradient(ellipse 90% 70% at 50% 20%, black 40%, transparent 100%)",
           }}
         />
+
         {/* Soft luminous pastel aurora orbs */}
-        <div className="smarterp-aurora-a absolute -top-40 left-[12%] h-[520px] w-[520px] rounded-full bg-blue-200/45 blur-[110px]" />
-        <div className="smarterp-aurora-b absolute -top-24 right-[8%] h-[460px] w-[460px] rounded-full bg-indigo-200/40 blur-[120px]" />
-        <div className="smarterp-aurora-a absolute top-[38%] -left-24 h-[420px] w-[420px] rounded-full bg-sky-100/60 blur-[100px]" />
-        <div className="smarterp-aurora-b absolute top-[58%] -right-24 h-[440px] w-[440px] rounded-full bg-violet-100/55 blur-[110px]" />
+        <div className="smarterp-aurora-a absolute -top-40 left-[10%] h-[540px] w-[540px] rounded-full bg-blue-200/50 blur-[110px]" />
+        <div className="smarterp-aurora-b absolute -top-24 right-[6%] h-[480px] w-[480px] rounded-full bg-indigo-200/45 blur-[120px]" />
+        <div className="smarterp-aurora-a absolute top-[38%] -left-24 h-[440px] w-[440px] rounded-full bg-sky-100/65 blur-[100px]" />
+        <div className="smarterp-aurora-b absolute top-[58%] -right-24 h-[460px] w-[460px] rounded-full bg-violet-100/60 blur-[110px]" />
+
+        {/* Subtle drifting diagonal light ribbons */}
+        <div className="smarterp-beam absolute -top-32 left-[18%] h-[780px] w-[180px] bg-gradient-to-b from-blue-200/25 via-white/10 to-transparent blur-2xl" />
+        <div className="smarterp-beam absolute -top-20 right-[20%] h-[760px] w-[160px] bg-gradient-to-b from-violet-200/22 via-white/10 to-transparent blur-2xl" style={{ animationDelay: "-6s" }} />
+
+        {/* Rotating precision concentric orbital rings (centered behind hero) */}
+        <div className="absolute left-1/2 top-[34%] h-[920px] w-[920px] -translate-x-1/2 -translate-y-1/2 opacity-70">
+          <svg viewBox="0 0 920 920" className="smarterp-orbit-cw h-full w-full fill-none">
+            <circle cx="460" cy="460" r="390" stroke="url(#orbGrad1)" strokeWidth="1" strokeDasharray="6 14" />
+            <circle cx="460" cy="460" r="450" stroke="url(#orbGrad2)" strokeWidth="1" />
+            <circle cx="850" cy="460" r="5" className="fill-blue-400/70" />
+            <circle cx="70" cy="460" r="4" className="fill-indigo-400/60" />
+            <defs>
+              <linearGradient id="orbGrad1" x1="0" y1="0" x2="920" y2="920" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#60A5FA" stopOpacity="0.4" />
+                <stop offset="0.5" stopColor="#818CF8" stopOpacity="0.18" />
+                <stop offset="1" stopColor="#A78BFA" stopOpacity="0.35" />
+              </linearGradient>
+              <linearGradient id="orbGrad2" x1="920" y1="0" x2="0" y2="920" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#93C5FD" stopOpacity="0.22" />
+                <stop offset="1" stopColor="#C4B5FD" stopOpacity="0.22" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+
+        <div className="absolute left-1/2 top-[34%] h-[620px] w-[620px] -translate-x-1/2 -translate-y-1/2 opacity-60">
+          <svg viewBox="0 0 620 620" className="smarterp-orbit-ccw h-full w-full fill-none">
+            <circle cx="310" cy="310" r="295" stroke="rgba(99,102,241,0.16)" strokeWidth="1" strokeDasharray="4 18" />
+            <circle cx="310" cy="15" r="4.5" className="fill-violet-400/70" />
+            <circle cx="310" cy="605" r="3.5" className="fill-sky-400/70" />
+          </svg>
+        </div>
+
+        {/* Floating frosted geometric squircles along margins */}
+        <div className="smarterp-float-slow absolute left-[6%] top-[24%] hidden h-16 w-16 rotate-12 rounded-2xl border border-blue-200/60 bg-white/45 shadow-[0_12px_32px_rgba(37,99,235,0.08)] backdrop-blur-md lg:block" />
+        <div className="smarterp-float-rev absolute right-[7%] top-[20%] hidden h-14 w-14 -rotate-12 rounded-2xl border border-indigo-200/60 bg-white/45 shadow-[0_12px_32px_rgba(79,70,229,0.08)] backdrop-blur-md lg:block" />
+        <div className="smarterp-float-rev absolute left-[4%] top-[68%] hidden h-12 w-12 rotate-45 rounded-xl border border-sky-200/70 bg-white/40 shadow-[0_8px_24px_rgba(14,165,233,0.08)] backdrop-blur-md lg:block" />
+        <div className="smarterp-float-slow absolute right-[5%] top-[72%] hidden h-20 w-20 -rotate-6 rounded-3xl border border-violet-200/60 bg-white/40 shadow-[0_12px_32px_rgba(124,58,237,0.08)] backdrop-blur-md lg:block" />
+
+        {/* Subtle glowing floating telemetry dots */}
+        <div className="absolute left-[16%] top-[16%] h-2.5 w-2.5 rounded-full bg-blue-400/60 shadow-[0_0_16px_rgba(59,130,246,0.55)] animate-pulse" />
+        <div className="absolute right-[15%] top-[30%] h-2 w-2 rounded-full bg-indigo-400/60 shadow-[0_0_14px_rgba(99,102,241,0.55)] animate-pulse" style={{ animationDelay: "1.1s" }} />
+        <div className="absolute left-[13%] top-[54%] h-2 w-2 rounded-full bg-emerald-400/65 shadow-[0_0_14px_rgba(16,185,129,0.5)] animate-pulse" style={{ animationDelay: "0.6s" }} />
+        <div className="absolute right-[18%] top-[58%] h-2.5 w-2.5 rounded-full bg-violet-400/60 shadow-[0_0_16px_rgba(139,92,246,0.5)] animate-pulse" style={{ animationDelay: "1.8s" }} />
       </div>
 
       {/* Content Wrapper */}
@@ -460,6 +531,97 @@ export function LandingPage() {
 
         {/* ── 2. Hero Section ─────────────────────────────────────────────── */}
         <section className="relative px-4 pt-12 pb-16 sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
+          {/* Desktop Floating Glassmorphic Wing Cards (strictly in outer margins, never overlapping headline) */}
+          <div className="pointer-events-none absolute inset-x-0 top-10 mx-auto hidden max-w-[1440px] select-none xl:block" aria-hidden="true">
+            {/* Top-Left: Live GPS Dispatch */}
+            <motion.div
+              initial={{ opacity: 0, x: -24, y: 12 }}
+              animate={{ opacity: 1, x: 0, y: [0, -10, 0] }}
+              transition={{ opacity: { duration: 0.7 }, x: { duration: 0.7, ease: EASE_OUT }, y: { duration: 6, repeat: Infinity, ease: "easeInOut" } }}
+              className="absolute left-8 top-4 w-56 rounded-2xl border border-blue-200/75 bg-white/88 p-3.5 shadow-[0_18px_45px_-16px_rgba(37,99,235,0.2)] backdrop-blur-xl"
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-blue-600">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-500 opacity-70" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-600" />
+                  </span>
+                  Live Dispatch
+                </span>
+                <Radio className="h-3.5 w-3.5 text-blue-500" />
+              </div>
+              <p className="text-xs font-extrabold text-slate-900">12 Engineers Active</p>
+              <p className="mt-0.5 text-[11px] text-slate-500">Geofenced GPS verified</p>
+              <div className="mt-2.5 flex items-center -space-x-1.5">
+                {["bg-blue-500", "bg-indigo-500", "bg-emerald-500", "bg-violet-500"].map((bg, idx) => (
+                  <span key={idx} className={`h-5 w-5 rounded-full border-2 border-white ${bg}`} />
+                ))}
+                <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-slate-100 text-[9px] font-bold text-slate-600">+8</span>
+              </div>
+            </motion.div>
+
+            {/* Bottom-Left: Automated Payroll */}
+            <motion.div
+              initial={{ opacity: 0, x: -24, y: 12 }}
+              animate={{ opacity: 1, x: 0, y: [0, 10, 0] }}
+              transition={{ opacity: { duration: 0.7, delay: 0.18 }, x: { duration: 0.7, delay: 0.18, ease: EASE_OUT }, y: { duration: 7.2, repeat: Infinity, ease: "easeInOut", delay: 0.6 } }}
+              className="absolute left-12 top-72 w-52 rounded-2xl border border-emerald-200/75 bg-white/88 p-3.5 shadow-[0_18px_45px_-16px_rgba(16,185,129,0.18)] backdrop-blur-xl"
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Payroll Sync</span>
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Auto</span>
+              </div>
+              <div className="flex h-8 items-end gap-1.5">
+                {[38, 62, 48, 78, 66, 94, 84].map((h, idx) => (
+                  <div
+                    key={idx}
+                    className="flex-1 rounded-t-sm bg-gradient-to-t from-emerald-500 to-teal-300 opacity-85"
+                    style={{ height: `${h}%` }}
+                  />
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] font-semibold text-slate-700">100% audit-ready payouts</p>
+            </motion.div>
+
+            {/* Top-Right: CNC AI Diagnosis */}
+            <motion.div
+              initial={{ opacity: 0, x: 24, y: 12 }}
+              animate={{ opacity: 1, x: 0, y: [0, 10, 0] }}
+              transition={{ opacity: { duration: 0.7, delay: 0.1 }, x: { duration: 0.7, delay: 0.1, ease: EASE_OUT }, y: { duration: 6.4, repeat: Infinity, ease: "easeInOut", delay: 0.3 } }}
+              className="absolute right-8 top-6 w-56 rounded-2xl border border-indigo-200/75 bg-white/88 p-3.5 shadow-[0_18px_45px_-16px_rgba(79,70,229,0.2)] backdrop-blur-xl"
+            >
+              <div className="mb-2 flex items-center gap-2">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-tr from-blue-600 to-violet-600 text-white shadow-sm">
+                  <Cpu className="h-3.5 w-3.5" />
+                </div>
+                <div className="text-left">
+                  <p className="text-[11px] font-extrabold text-slate-900">CNC AI Copilot</p>
+                  <p className="text-[10px] font-medium text-indigo-600">Fanuc 0i-MF</p>
+                </div>
+              </div>
+              <div className="rounded-xl bg-indigo-50/80 px-2.5 py-1.5 text-left text-[11px] font-semibold text-indigo-800">
+                Alarm 401 diagnosed · 98% match
+              </div>
+            </motion.div>
+
+            {/* Bottom-Right: Invoice Paid */}
+            <motion.div
+              initial={{ opacity: 0, x: 24, y: 12 }}
+              animate={{ opacity: 1, x: 0, y: [0, -10, 0] }}
+              transition={{ opacity: { duration: 0.7, delay: 0.24 }, x: { duration: 0.7, delay: 0.24, ease: EASE_OUT }, y: { duration: 7.5, repeat: Infinity, ease: "easeInOut", delay: 1 } }}
+              className="absolute right-12 top-72 w-52 rounded-2xl border border-violet-200/75 bg-white/88 p-3.5 shadow-[0_18px_45px_-16px_rgba(124,58,237,0.18)] backdrop-blur-xl"
+            >
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="font-mono text-[10px] font-bold text-slate-500">INV-2026-0042</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  <CheckCircle2 className="h-3 w-3" /> Paid
+                </span>
+              </div>
+              <p className="text-left text-sm font-black text-slate-900">₹42,500</p>
+              <p className="mt-0.5 text-left text-[10px] font-medium text-slate-500">GST invoice sent to client</p>
+            </motion.div>
+          </div>
+
           <div className="mx-auto max-w-7xl text-center">
             {/* Animated Status Pill */}
             <motion.div
