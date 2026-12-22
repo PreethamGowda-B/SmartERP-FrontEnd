@@ -307,7 +307,7 @@ export function LandingPage() {
           </h1>
 
           <p className="text-base sm:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto leading-relaxed">
-            The unified platform for construction, service, and field teams. Track real-time jobs, automate payroll, and deliver live status visibility to your customers.
+            The intelligent platform built for CNC service, industrial maintenance, and field engineering teams. Track live jobs, diagnose machine issues faster, automate payroll, and give your customers real-time visibility.
           </p>
 
           {/* Action CTAs */}
@@ -667,7 +667,7 @@ export function LandingPage() {
           <div className="relative z-10 max-w-2xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">Ready to Modernize Your Operations?</h2>
             <p className="text-sm sm:text-base mb-8 text-blue-100/90 leading-relaxed">
-              Join field service and construction teams managing their crews efficiently with SmartERP.
+              Join CNC service providers, industrial maintenance teams, and growing service businesses running smarter operations with SmartERP.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button
