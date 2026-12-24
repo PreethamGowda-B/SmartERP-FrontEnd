@@ -30,13 +30,46 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 import { useAuth } from "@/contexts/auth-context"
+import { apiClient } from "@/lib/apiClient"
+
+type RecordResult = { id: string; title: string; subtitle: string | null; category: string; url: string }
 import { useCommandRegistry, type CommandItemDef } from "@/contexts/command-registry-context"
 
 export function GlobalCommandPalette() {
   const [mounted, setMounted] = React.useState(false)
   const [open, setOpen] = React.useState(false)
   const router = useRouter()
-  const { user, signOut } = useAuth()
+  const { user, signOut, isLoading } = useAuth()
+  const [query, setQuery] = React.useState("")
+  const [recordSearch, setRecordSearch] = React.useState<{ key: string; results: RecordResult[]; unavailable: string[]; error: boolean } | null>(null)
+  const canSearchRecords = !isLoading && ["owner", "admin"].includes(user?.role || "")
+  const term = query.trim()
+  const searchKey = JSON.stringify([user?.id, user?.companyId || user?.company_id, user?.role, term])
+  const searchActive = open && canSearchRecords && term.length >= 2
+  const currentSearch = searchActive && recordSearch?.key === searchKey ? recordSearch : null
+
+  React.useEffect(() => {
+    if (!searchActive) return
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await apiClient<{ results: RecordResult[]; unavailable: string[] }>("/api/search/global?q=" + encodeURIComponent(term), { signal: controller.signal, timeoutMs: 10000 }, 0)
+        if (!controller.signal.aborted) setRecordSearch({ key: searchKey, results: response.results || [], unavailable: response.unavailable || [], error: false })
+      } catch {
+        if (!controller.signal.aborted) setRecordSearch({ key: searchKey, results: [], unavailable: [], error: true })
+      }
+    }, 300)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [searchActive, searchKey, term])
+
+  React.useEffect(() => {
+    if (!open || isLoading) { setQuery(""); setRecordSearch(null) }
+  }, [open, isLoading, user?.id, user?.companyId, user?.company_id, user?.role])
+
+  const changeOpen = React.useCallback((next: boolean) => {
+    setOpen(next)
+    if (!next) { setQuery(""); setRecordSearch(null) }
+  }, [])
   const { commands, recentCommandIds, executeCommand } = useCommandRegistry()
 
   React.useEffect(() => {
@@ -48,21 +81,26 @@ export function GlobalCommandPalette() {
       }
     }
 
+    const openSearch = () => setOpen(true)
+    window.addEventListener("smarterp:open-search", openSearch)
     document.addEventListener("keydown", down)
-    return () => document.removeEventListener("keydown", down)
+    return () => {
+      window.removeEventListener("smarterp:open-search", openSearch)
+      document.removeEventListener("keydown", down)
+    }
   }, [])
 
   const runCommand = React.useCallback(
     (commandDef: CommandItemDef) => {
-      setOpen(false)
+      changeOpen(false)
       executeCommand(commandDef)
     },
-    [executeCommand]
+    [executeCommand, changeOpen]
   )
 
-  if (!mounted || !user) return null
+  if (!mounted || isLoading || !user) return null
 
-  const isOwner = user.role === "owner" || user.role === "super_admin"
+  const isOwner = ["owner", "admin", "super_admin"].includes(user.role)
   const isHR = user.role === "hr"
   const prefix = isOwner ? "/owner" : isHR ? "/hr" : "/employee"
 
@@ -153,11 +191,29 @@ export function GlobalCommandPalette() {
     .filter(Boolean) as CommandItemDef[]
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen} title="SmartERP Quick Search" description="Type a command or search modules">
-      <CommandInput placeholder="Type a command or search modules... (⌘K)" />
+    <CommandDialog open={open} onOpenChange={changeOpen} title="SmartERP Quick Search" description="Type a command or search modules">
+      <CommandInput value={query} onValueChange={setQuery} maxLength={100} placeholder={canSearchRecords ? "Search jobs, invoices, customers, staff..." : "Search modules and actions..."} />
       <CommandList className="max-h-87.5">
-        <CommandEmpty>No results found.</CommandEmpty>
+        <CommandEmpty>{searchActive ? "No matching navigation commands." : "No results found."}</CommandEmpty>
 
+        {searchActive && (
+          <CommandGroup heading="Business records" forceMount>
+            {!currentSearch ? <div role="status" className="px-3 py-2 text-xs text-muted-foreground">Searching company records...</div> :
+              currentSearch.error ? <div role="alert" className="px-3 py-2 text-xs text-destructive">Business records unavailable. Try again.</div> :
+              <>
+                {currentSearch.results.length === 0 && <div className="px-3 py-2 text-xs text-muted-foreground">No matching records in available modules.</div>}
+                {currentSearch.unavailable.length > 0 && <div role="status" className="px-3 py-2 text-xs text-muted-foreground">Some modules are unavailable: {currentSearch.unavailable.join(", ")}.</div>}
+                {currentSearch.results.map(record => (
+                  <CommandItem forceMount key={record.category + ":" + record.id} value={record.category + ":" + record.id} onSelect={() => { changeOpen(false); router.push(record.url) }}>
+                    <FileText className="mr-2 h-4 w-4 shrink-0 text-primary" />
+                    <div className="min-w-0 flex-1"><p className="truncate font-medium">{record.title}</p><p className="truncate text-xs text-muted-foreground">{record.subtitle || record.category}</p></div>
+                    <span className="ml-auto text-xs capitalize text-muted-foreground">{record.category}</span>
+                  </CommandItem>
+                ))}
+              </>
+            }
+          </CommandGroup>
+        )}
         {/* Recent Commands Group */}
         {recentCommands.length > 0 && (
           <CommandGroup heading="Recent Commands">

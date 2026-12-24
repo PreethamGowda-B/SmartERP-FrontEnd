@@ -84,6 +84,8 @@ const navCategories: NavCategory[] = [
       },
       { name: "Production & Dispatch", href: "/owner/production", icon: Factory },
       { name: "Tracking", href: "/owner/tracking", icon: MapPin },
+      { name: "Customers", href: "/owner/customers", icon: Users },
+      { name: "Quotations", href: "/owner/quotations", icon: Files },
       {
         name: "Service Operations",
         icon: Cpu,

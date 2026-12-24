@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect, useCallback, useMemo } from "react"
+import { Suspense, useState, useEffect, useCallback, useMemo } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -73,6 +74,12 @@ const DEPARTMENTS = ["Engineering", "Sales", "Operations", "HR", "Finance", "Oth
 const POSITIONS = ["Foreman", "Construction Worker", "Equipment Operator", "Safety Inspector", "Project Manager", "Employee"]
 
 export default function EmployeesPage() {
+  return <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading employees...</div>}><EmployeesContent /></Suspense>
+}
+
+function EmployeesContent() {
+  const router = useRouter()
+  const employeeParam = useSearchParams().get("employee")
   const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -85,6 +92,16 @@ export default function EmployeesPage() {
   // Modals state
   const [deleteConfirm, setDeleteConfirm] = useState<Employee | null>(null)
   const [viewDetails, setViewDetails] = useState<Employee | null>(null)
+  const closeDetails = () => {
+    setViewDetails(null)
+    if (employeeParam) router.replace("/owner/employees", { scroll: false })
+  }
+
+  useEffect(() => {
+    if (!employeeParam || loading) return
+    const employee = employees.find(e => String(e.id) === employeeParam)
+    if (employee) setViewDetails(employee)
+  }, [employeeParam, employees, loading])
   const [submitting, setSubmitting] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editForm, setEditForm] = useState<{ department: string; position: string; is_active: boolean; role: string }>({
@@ -968,7 +985,7 @@ export default function EmployeesPage() {
         )}
 
         {/* ─── MODAL: VIEW EMPLOYEE PROFILE DETAILS ───────────────────────── */}
-        <Dialog open={!!viewDetails} onOpenChange={(open) => !open && setViewDetails(null)}>
+        <Dialog open={!!viewDetails} onOpenChange={(open) => { if (!open) closeDetails() }}>
           <DialogContent className="max-w-xl rounded-2xl p-0 overflow-hidden border border-border/80 shadow-2xl">
             {viewDetails && (
               <div>
@@ -1115,7 +1132,7 @@ export default function EmployeesPage() {
                     className="rounded-xl text-xs gap-1.5"
                     onClick={() => {
                       const emp = viewDetails
-                      setViewDetails(null)
+                      closeDetails()
                       startEditing(emp)
                     }}
                   >
@@ -1127,7 +1144,7 @@ export default function EmployeesPage() {
                     variant="default"
                     size="sm"
                     className="rounded-xl text-xs"
-                    onClick={() => setViewDetails(null)}
+                    onClick={closeDetails}
                   >
                     Close
                   </Button>

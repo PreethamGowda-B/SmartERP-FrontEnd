@@ -1,6 +1,8 @@
 "use client"
 
-import React, { useState, useEffect, useCallback } from "react"
+import React, { Suspense, useState, useEffect, useCallback } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { OwnerLayout } from "@/components/owner-layout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,7 +17,14 @@ import { FileText, Plus, CheckCircle2, ArrowRight, DollarSign, Calculator, Cpu }
 import { QuotationCompareModal } from "@/components/quotation-compare-modal"
 
 export default function ServiceQuotationsPage() {
+  return <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading quotations...</div>}><OwnerLayout><ServiceQuotationsContent /></OwnerLayout></Suspense>
+}
+
+function ServiceQuotationsContent() {
+  const router = useRouter()
+  const quotationParam = useSearchParams().get("quotation")
   const [quotations, setQuotations] = useState<any[]>([])
+  const visibleQuotations = quotationParam ? quotations.filter(q => String(q.id) === quotationParam) : quotations
   const [customers, setCustomers] = useState<any[]>([])
   const [machines, setMachines] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -110,10 +119,11 @@ export default function ServiceQuotationsPage() {
         </Button>
       </div>
 
+      {quotationParam && <Button variant="outline" onClick={() => router.replace("/owner/quotations")}>View all quotations</Button>}
       {/* List */}
       {loading ? (
         <div className="py-12 text-center text-slate-500">Loading service quotations...</div>
-      ) : quotations.length === 0 ? (
+      ) : visibleQuotations.length === 0 ? (
         <Card className="p-12 text-center space-y-3">
           <FileText className="h-12 w-12 text-slate-300 mx-auto" />
           <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200">No Service Quotations Found</h3>
@@ -121,7 +131,7 @@ export default function ServiceQuotationsPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {quotations.map((q) => (
+          {visibleQuotations.map((q) => (
             <Card key={q.id} className="p-5 border-slate-200 dark:border-slate-800">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">

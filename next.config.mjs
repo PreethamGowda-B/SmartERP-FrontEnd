@@ -76,6 +76,8 @@ export default withSentryConfig(nextConfig, {
   silent: true,
   org: "smarterp",
   project: "smarterp-frontend",
+  // Local verification must never upload source maps or create production releases.
+  ...(process.env.NEXT_PUBLIC_APP_ENV === "development" ? { sourcemaps: { upload: false }, release: { create: false, finalize: false }, telemetry: false } : {}),
 }, {
   // For all available options, see:
   // https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/

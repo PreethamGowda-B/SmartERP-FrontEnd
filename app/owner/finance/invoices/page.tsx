@@ -34,6 +34,7 @@ function InvoicesContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get("tab")
+  const invoiceParam = searchParams.get("invoice")
   const { toast } = useToast()
 
   const [activeTab, setActiveTab] = useState<string>("invoices")
@@ -46,6 +47,10 @@ function InvoicesContent() {
   const [isDirectModalOpen, setIsDirectModalOpen] = useState(false)
   const [paymentInvoice, setPaymentInvoice] = useState<any | null>(null)
   const [viewingInvoiceId, setViewingInvoiceId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (invoiceParam) setViewingInvoiceId(invoiceParam)
+  }, [invoiceParam])
 
   useEffect(() => {
     if (tabParam === "payments" || tabParam === "ar") {
@@ -494,7 +499,7 @@ function InvoicesContent() {
       <InvoiceViewModal
         isOpen={Boolean(viewingInvoiceId)}
         invoiceId={viewingInvoiceId}
-        onClose={() => setViewingInvoiceId(null)}
+        onClose={() => { setViewingInvoiceId(null); if (invoiceParam) router.replace("/owner/finance/invoices?tab=invoices", { scroll: false }) }}
         onInvoiceMissing={handleInvoiceMissing}
         onPaymentRecorded={() => fetchInvoices()}
         onOpenPayment={(inv) => setPaymentInvoice(inv)}

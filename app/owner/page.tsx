@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { OwnerLayout } from "@/components/owner-layout"
+import { BusinessActionCenter } from "@/components/owner/business-action-center"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -719,6 +720,8 @@ export default function OwnerDashboard() {
               </button>
             </div>
           )}
+
+          <BusinessActionCenter />
 
           {/* Pending Approvals Alert Strip (only when real pending work requests exist or error) */}
           {(approvalLoadError || (pendingApprovals !== null && pendingApprovals > 0)) && (
