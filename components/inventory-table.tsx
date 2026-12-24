@@ -21,6 +21,8 @@ type InventoryItem = {
   name: string
   description?: string
   quantity: number
+  reserved_quantity?: number|string
+  available_quantity?: number|string
   category?: string
   unit?: string
   min_quantity?: number
@@ -185,11 +187,12 @@ export default function InventoryTable({
         accessorKey: "quantity",
         enableSorting: true,
         cell: (item) => {
-          const isLowStock = item.min_quantity && item.quantity < item.min_quantity
+          const isLowStock = item.min_quantity && Number(item.available_quantity ?? item.quantity) < item.min_quantity
           return (
             <div className="flex items-center gap-2">
               <span className="font-semibold text-foreground">{item.quantity}</span>
               <span className="text-xs text-muted-foreground">{item.unit || "units"}</span>
+              {item.available_quantity !== undefined && <span className="text-xs text-muted-foreground">({item.available_quantity} available &middot; {item.reserved_quantity} reserved)</span>}
               {isLowStock && (
                 <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
                   Low Stock

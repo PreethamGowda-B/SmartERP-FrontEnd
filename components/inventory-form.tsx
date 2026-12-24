@@ -123,6 +123,7 @@ export default function InventoryForm({
       formData.append("name", name.trim())
       formData.append("description", description.trim())
       formData.append("quantity", String(quantity || 0))
+      if (item?.id) formData.append("expected_quantity", String(item.quantity ?? 0))
       formData.append("category", category)
       formData.append("unit", unit)
       formData.append("min_quantity", String(minQuantity || 0))
@@ -195,6 +196,7 @@ export default function InventoryForm({
               </Label>
               <Input
                 id="quantity"
+                step="0.001"
                 type="number"
                 placeholder="0"
                 min="0"

@@ -30,6 +30,7 @@ import {
   Trash2,
 } from "lucide-react"
 import { apiClient } from "@/lib/apiClient"
+import { JobMaterialPanel } from "@/components/job-material-panel"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { SkeletonList } from "@/components/ui/skeleton-card"
 import { ErrorView } from "@/components/ui/error-view"
@@ -296,6 +297,7 @@ export default function OwnerJobDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column: Scope & Verified Proofs */}
           <div className="lg:col-span-8 space-y-6">
+            <JobMaterialPanel key={jobId} jobId={jobId} />
             {/* Scope / Description */}
             {job?.description && (
               <Card className="border-border/70 shadow-xs">
