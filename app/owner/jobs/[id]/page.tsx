@@ -47,6 +47,7 @@ export default function OwnerJobDetailPage() {
   const [mounted, setMounted] = React.useState(false)
   const [job, setJob] = React.useState<any | null>(null)
   const [proofs, setProofs] = React.useState<any[]>([])
+  const [closeout, setCloseout] = React.useState<{completionVersion:number;jobStatus:string;currentSignoffRecorded:boolean;legacySignoffPresent:boolean}|null>(null)
   const [proofError, setProofError] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -81,8 +82,11 @@ export default function OwnerJobDetailPage() {
 
       if (proofResult.status === "fulfilled" && Array.isArray(proofResult.value?.proofs)) {
         setProofs(proofResult.value.proofs)
+        setCloseout(proofResult.value.closeout || null)
         setProofError(null)
       } else {
+        setCloseout(null)
+        setProofs([])
         setProofError("Could not load site proof submissions.")
       }
     } catch (err: any) {
@@ -308,6 +312,11 @@ export default function OwnerJobDetailPage() {
 
             {/* 📸 Field Proof-of-Work Gallery */}
             <Card className="border-border/70 shadow-xs">
+              {closeout && <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 text-xs border-b bg-muted/30">
+                <div><p className="font-semibold">Field completion</p><p>{closeout.jobStatus === 'completed' ? 'Recorded · V'+closeout.completionVersion : closeout.jobStatus.replaceAll('_',' ')}</p></div>
+                <div><p className="font-semibold">Customer acknowledgment</p><p>{closeout.currentSignoffRecorded ? 'Recorded for current completion' : closeout.legacySignoffPresent ? 'Historical signature only' : 'Not recorded'}</p></div>
+                <div><p className="font-semibold">Invoice</p><p>{job?.invoice_status ? String(job.invoice_status).replaceAll('_',' ') : 'Not issued'}</p></div>
+              </div>}
               <CardHeader className="pb-3 border-b border-border/50 flex flex-row items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -316,7 +325,7 @@ export default function OwnerJobDetailPage() {
                   <div>
                     <CardTitle className="text-base font-bold">Field Proof-of-Work &amp; Sign-Off Audit ({proofs.length})</CardTitle>
                     <CardDescription className="text-xs">
-                      Live site photos, GPS check-in telemetry, and digital customer approvals.
+                      Recorded site evidence, actual GPS check-ins and customer acknowledgments.
                     </CardDescription>
                   </div>
                 </div>
@@ -410,7 +419,7 @@ export default function OwnerJobDetailPage() {
                           <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 space-y-1.5">
                             <div className="flex items-center justify-between text-xs">
                               <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
-                                <Signature className="h-4 w-4" /> Customer E-Signature Sign-off
+                                <Signature className="h-4 w-4" /> Customer acknowledgment signature
                               </span>
                               <Badge className="bg-emerald-600 text-white text-[9px]">
                                 VERIFIED

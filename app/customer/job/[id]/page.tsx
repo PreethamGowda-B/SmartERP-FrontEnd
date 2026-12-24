@@ -15,6 +15,7 @@ import {
 import { CustomerNavbar } from '@/components/customer/layout/CustomerNavbar';
 import { JobStatusBadge } from '@/components/customer/ui/JobStatusBadge';
 import { JobTimeline } from '@/components/customer/jobs/JobTimeline';
+import { CustomerServiceAcknowledgment } from '@/components/customer/jobs/CustomerServiceAcknowledgment';
 import { LoadingSkeleton } from '@/components/customer/ui/LoadingSkeleton';
 import { useCustomerAuth } from '@/contexts/CustomerAuthContext';
 import { useSSE } from '@/hooks/useSSE';
@@ -58,7 +59,7 @@ export default function JobDetailPage() {
   const params = useParams();
   const router = useRouter();
   const jobId = params.id as string;
-  const { isAuthenticated, isLoading: authLoading } = useCustomerAuth();
+  const { isAuthenticated, isLoading: authLoading, customer } = useCustomerAuth();
 
   const [job, setJob] = useState<Job | null>(null);
   const isCompleted = !!job && (job.status === 'completed' || Number(job.progress || 0) >= 100);
@@ -966,6 +967,7 @@ export default function JobDetailPage() {
             )}
 
             {/* ── Review card — only after completion ──────────────────────── */}
+            {isCompleted && customer && <CustomerServiceAcknowledgment key={String(customer.id)+":"+jobId} jobId={jobId} />}
             {isCompleted && (
               <motion.div
                 variants={fadeUp} initial="hidden" animate="visible" custom={4}

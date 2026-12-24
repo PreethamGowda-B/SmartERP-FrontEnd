@@ -138,6 +138,9 @@ export default function DedicatedInvoiceEditorPage() {
   const [saving, setSaving] = useState(false);
   const [jobData, setJobData] = useState<any>(null);
   const [existingInvoice, setExistingInvoice] = useState<any>(null);
+  const [reviewWarnings, setReviewWarnings] = useState<string[]>([]);
+  const [quotationReference, setQuotationReference] = useState<any>(null);
+  const [materialHints, setMaterialHints] = useState<{item_name:string;quantity:number}[]>([]);
   const idempotencyKeyRef = useRef<{ operationId: string; key: string } | null>(null);
 
   // Customer contact state (editable if not preset)
@@ -146,8 +149,8 @@ export default function DedicatedInvoiceEditorPage() {
   const [customerPhone, setCustomerPhone] = useState<string>('');
 
   // Form State
-  const [labourHours, setLabourHours] = useState<number>(8);
-  const [labourRate, setLabourRate] = useState<number>(500);
+  const [labourHours, setLabourHours] = useState<number>(0);
+  const [labourRate, setLabourRate] = useState<number>(0);
   const [equipmentCharges, setEquipmentCharges] = useState<number>(0);
   const [transportCharges, setTransportCharges] = useState<number>(0);
   const [additionalCharges, setAdditionalCharges] = useState<number>(0);
@@ -174,17 +177,20 @@ export default function DedicatedInvoiceEditorPage() {
       const endpoint = productionOrderId
         ? `/api/invoices/editor-data/production-order/${encodeURIComponent(productionOrderId)}`
         : `/api/invoices/editor-data/${encodeURIComponent(jobId)}`;
-      const res = await apiClient<{ success: boolean; job: any; prefilled: any; existingInvoice?: any }>(endpoint);
+      const res = await apiClient<{ success: boolean; job: any; prefilled: any; existingInvoice?: any; reviewWarnings?: string[]; quotationReference?: any }>(endpoint);
       if (res && res.success) {
         setJobData(res.job);
         setExistingInvoice(res.existingInvoice || null);
+        setReviewWarnings(Array.isArray(res.reviewWarnings) ? res.reviewWarnings : []);
+        setQuotationReference(res.quotationReference || null);
+        setMaterialHints(Array.isArray(res.prefilled?.materials_used) ? res.prefilled.materials_used : []);
         setCustomerName(res.job?.customer_name || '');
         setCustomerEmail(res.job?.customer_email || '');
         setCustomerPhone(res.job?.customer_phone || '');
 
         const p = res.prefilled;
-        setLabourHours(p.labour_hours ?? 8);
-        setLabourRate(p.labour_rate ?? 500);
+        setLabourHours(p.labour_hours ?? 0);
+        setLabourRate(p.labour_rate ?? 0);
         setEquipmentCharges(p.equipment_charges ?? 0);
         setTransportCharges(p.transport_charges ?? 0);
         setAdditionalCharges(p.additional_charges ?? 0);
@@ -203,34 +209,23 @@ export default function DedicatedInvoiceEditorPage() {
             item_type: it.item_type || 'service',
             description: it.description || '',
             hsn_code: it.hsn_code || '998311',
-            quantity: parseFloat(it.quantity || 1),
+            quantity: Number(it.quantity ?? 0),
             unit_price: parseFloat(it.unit_price || 0),
             total_amount: parseFloat(it.total_amount || 0),
           })));
         } else {
-          const initialItems: LineItem[] = [
+          const initialItems: LineItem[] = Number(p.labour_hours) > 0 && Number(p.labour_rate) > 0 ? [
             {
               item_type: 'labour',
               description: 'Labour & Technical Charges',
               hsn_code: '998311',
-              quantity: p.labour_hours || 8,
-              unit_price: p.labour_rate || 500,
-              total_amount: (p.labour_hours || 8) * (p.labour_rate || 500),
+              quantity: Number(p.labour_hours),
+              unit_price: Number(p.labour_rate),
+              total_amount: Number(p.labour_hours) * Number(p.labour_rate),
             },
-          ];
-
-          if (p.materials_used && p.materials_used.length > 0) {
-            p.materials_used.forEach((m: any) => {
-              initialItems.push({
-                item_type: 'material',
-                description: `Material: ${m.item_name}`,
-                hsn_code: '998311',
-                quantity: m.quantity || 1,
-                unit_price: m.unit_cost || m.unit_price || 150,
-                total_amount: (m.quantity || 1) * (m.unit_cost || m.unit_price || 150),
-              });
-            });
-          }
+          ] : [];
+          // Approved material requests are references, not verified consumption or prices.
+          // The owner explicitly adds the actual billable material lines.
 
           setLineItems(initialItems);
         }
@@ -440,6 +435,17 @@ export default function DedicatedInvoiceEditorPage() {
           </div>
         </div>
 
+        {(reviewWarnings.length > 0 || quotationReference || materialHints.length > 0) && (
+          <Card className="border-amber-200 bg-amber-50/70 text-sm dark:bg-amber-950/20 dark:border-amber-900">
+            <CardContent className="p-4 space-y-2">
+              <p className="font-semibold text-foreground">Review billing evidence before issuing</p>
+              {quotationReference && <p className="text-xs text-muted-foreground">Approved estimate {quotationReference.quotation_number} · INR {Number(quotationReference.total_amount).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}. This quotation is a reference, not an invoice.</p>}
+              {reviewWarnings.map(warning=><p className="text-xs text-muted-foreground" key={warning}>{warning}</p>)}
+              {materialHints.length > 0 && <div className="text-xs text-muted-foreground"><strong>Approved material requests (not posted as charges):</strong> {materialHints.map((m,i)=><span key={i}>{i ? "; " : ""}{m.item_name} × {m.quantity}</span>)}</div>}
+              <p className="text-xs text-muted-foreground">Confirm actual cost, quantity, tax treatment and customer details before publishing.</p>
+            </CardContent>
+          </Card>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left 2 Cols: Form Sections */}
           <div className="lg:col-span-2 space-y-6">

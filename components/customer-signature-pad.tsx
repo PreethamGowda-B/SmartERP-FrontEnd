@@ -11,7 +11,7 @@ interface CustomerSignaturePadProps {
 
 export function CustomerSignaturePad({ onSaveSignature, disabled = false }: CustomerSignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const [isDrawing, setIsDrawing] = useState(false)
+  const drawingRef = useRef(false)
   const [isEmpty, setIsEmpty] = useState(true)
 
   useEffect(() => {
@@ -33,14 +33,19 @@ export function CustomerSignaturePad({ onSaveSignature, disabled = false }: Cust
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     if (disabled) return
-    setIsDrawing(true)
-    setIsEmpty(false)
-    draw(e)
+    drawingRef.current = true
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const rect = canvas.getBoundingClientRect()
+    const point = 'touches' in e ? e.touches[0] : e
+    ctx.beginPath()
+    ctx.moveTo((point.clientX - rect.left) * canvas.width / rect.width, (point.clientY - rect.top) * canvas.height / rect.height)
   }
 
   const stopDrawing = () => {
     if (disabled) return
-    setIsDrawing(false)
+    drawingRef.current = false
     const canvas = canvasRef.current
     if (canvas) {
       const ctx = canvas.getContext("2d")
@@ -49,7 +54,7 @@ export function CustomerSignaturePad({ onSaveSignature, disabled = false }: Cust
   }
 
   const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
-    if (!isDrawing || disabled) return
+    if (!drawingRef.current || disabled) return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext("2d")
@@ -67,11 +72,13 @@ export function CustomerSignaturePad({ onSaveSignature, disabled = false }: Cust
       clientY = e.clientY
     }
 
-    const x = clientX - rect.left
-    const y = clientY - rect.top
+    if (!rect.width || !rect.height) return
+    const x = (clientX - rect.left) * canvas.width / rect.width
+    const y = (clientY - rect.top) * canvas.height / rect.height
 
     ctx.lineTo(x, y)
     ctx.stroke()
+    setIsEmpty(false)
     ctx.beginPath()
     ctx.moveTo(x, y)
   }
@@ -82,6 +89,8 @@ export function CustomerSignaturePad({ onSaveSignature, disabled = false }: Cust
     const ctx = canvas.getContext("2d")
     if (!ctx) return
     ctx.clearRect(0, 0, canvas.width, canvas.height)
+    drawingRef.current = false
+    ctx.beginPath()
     setIsEmpty(true)
   }
 
@@ -97,7 +106,7 @@ export function CustomerSignaturePad({ onSaveSignature, disabled = false }: Cust
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs font-bold text-muted-foreground">
         <span className="flex items-center gap-1.5 text-foreground">
           <Signature className="h-4 w-4 text-primary" />
-          Customer Digital E-Signature Pad
+          Customer acknowledgment signature
         </span>
         <span>Draw signature below using finger or mouse</span>
       </div>
@@ -140,7 +149,7 @@ export function CustomerSignaturePad({ onSaveSignature, disabled = false }: Cust
           disabled={isEmpty || disabled}
           className="h-8 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
         >
-          <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" /> Save E-Signature
+          <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" /> Capture signature
         </Button>
       </div>
     </div>

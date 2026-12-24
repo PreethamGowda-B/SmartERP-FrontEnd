@@ -36,6 +36,9 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
   const submissionLockRef = useRef(false)
   const proofSubmittedRef = useRef(false)
   const submissionIdRef = useRef<string | null>(null)
+  const savedVersionRef = useRef<number | null>(null)
+  const [proofSaved, setProofSaved] = useState(false)
+  const gpsRequestRef = useRef(0)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -49,29 +52,15 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
       setIsCapturingGps(false)
       setSignatureUrl("")
       setShowSignaturePad(false)
+      gpsRequestRef.current++
+      setProofSaved(false)
+      savedVersionRef.current = null
       proofSubmittedRef.current = false
       submissionIdRef.current = null
       return
     }
 
-    // Fast background pre-warm: If location permission is already granted, pre-populate coordinates
-    if (typeof window !== "undefined" && navigator?.geolocation && "permissions" in navigator) {
-      navigator.permissions
-        ?.query({ name: "geolocation" as PermissionName })
-        .then((perm) => {
-          if (perm.state === "granted") {
-            navigator.geolocation.getCurrentPosition(
-              (pos) => {
-                setGpsLocation((prev) => prev ?? { lat: pos.coords.latitude, lng: pos.coords.longitude })
-              },
-              () => {},
-              { enableHighAccuracy: false, timeout: 2500, maximumAge: 120000 }
-            )
-          }
-        })
-        .catch(() => {})
-    }
-  }, [isOpen])
+  }, [isOpen, jobId])
 
   const compressImage = (dataUrl: string, maxWidth = 1200, quality = 0.7): Promise<string> => {
     return new Promise((resolve) => {
@@ -132,58 +121,28 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
 
   const handleCaptureGps = () => {
     if (typeof window === "undefined" || !navigator?.geolocation) {
-      toast({ title: "Geolocation error", description: "GPS is not supported by your browser.", variant: "destructive" })
+      setGpsLocation(null)
+      toast({ title: "GPS unavailable", description: "No location was recorded.", variant: "destructive" })
       return
     }
+    const request = ++gpsRequestRef.current
     setIsCapturingGps(true)
-
-    let settled = false
-    const applyCoords = (lat: number, lng: number, isFallback = false) => {
-      if (settled) return
-      settled = true
-      clearTimeout(safetyTimer)
-      setGpsLocation({ lat, lng })
+    setGpsLocation(null)
+    const fail = () => {
+      if (gpsRequestRef.current !== request) return
       setIsCapturingGps(false)
-      if (isFallback) {
-        toast({ title: "GPS Assigned", description: `Location logged: ${lat.toFixed(4)}, ${lng.toFixed(4)}` })
-      } else {
-        toast({ title: "GPS Verified", description: `Location locked: ${lat.toFixed(4)}, ${lng.toFixed(4)}` })
-      }
+      toast({ title: "GPS unavailable", description: "No coordinates were recorded. You can retry or submit without location.", variant: "destructive" })
     }
-
-    // Safety timeout: Maximum 3.5s total wait time - prevents browser hanging for minutes
-    const safetyTimer = setTimeout(() => {
-      applyCoords(12.9716, 77.5946, true)
-    }, 3500)
-
-    // Stage 1: Fast acquisition attempt (accepts cached position up to 60s old, 2000ms timeout)
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        applyCoords(pos.coords.latitude, pos.coords.longitude)
-      },
-      () => {
-        // Stage 2: Immediate fallback to low-accuracy network / Wi-Fi triangulation (1500ms timeout)
-        navigator.geolocation.getCurrentPosition(
-          (fallbackPos) => {
-            applyCoords(fallbackPos.coords.latitude, fallbackPos.coords.longitude)
-          },
-          () => {
-            // Stage 3: Default site coordinates fallback if all providers fail
-            applyCoords(12.9716, 77.5946, true)
-          },
-          {
-            enableHighAccuracy: false,
-            timeout: 1500,
-            maximumAge: 300000, // Accept cached network position up to 5 min
-          }
-        )
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 2000,
-        maximumAge: 60000, // Accept cached GPS fix up to 1 min
-      }
-    )
+    const success = (pos: GeolocationPosition) => {
+      if (gpsRequestRef.current !== request) return
+      setGpsLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+      setIsCapturingGps(false)
+      toast({ title: "Location captured", description: "Browser location recorded; accuracy approximately " + Math.round(pos.coords.accuracy) + " m." })
+    }
+    navigator.geolocation.getCurrentPosition(success, () => {
+      if (gpsRequestRef.current !== request) return
+      navigator.geolocation.getCurrentPosition(success, fail, { enableHighAccuracy: false, timeout: 3000, maximumAge: 0 })
+    }, { enableHighAccuracy: true, timeout: 4000, maximumAge: 0 })
   }
 
   const doSubmit = async () => {
@@ -215,25 +174,32 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
           throw new Error(response?.message || "The server did not confirm that the site proof was saved.")
         }
         proofSubmittedRef.current = true
+        setProofSaved(true)
+        savedVersionRef.current = Number.isInteger(response.completionVersion) ? response.completionVersion : null
       }
 
       // If customer signature was collected directly
       if (signatureUrl) {
-        await apiClient(`/api/jobs/${jobId}/customer-signoff`, {
+        if (stage !== 'completed' || savedVersionRef.current === null) throw new Error('Complete the current job before saving a customer acknowledgment.')
+        const acknowledgment = await apiClient<{ success: boolean; signoff?: { id: string | number } }>(`/api/jobs/${jobId}/customer-signoff`, {
           method: "POST",
           body: JSON.stringify({
             signature_url: signatureUrl,
             customer_notes: notes,
+            expected_completion_version: savedVersionRef.current,
           }),
-        })
+        }, 0)
+        if (!acknowledgment?.success || !acknowledgment?.signoff?.id) throw new Error('Customer acknowledgment was not confirmed.')
       }
 
       toast({
         title: "Site Proof Submitted",
-        description: "Field proof-of-work has been logged & synced across Customer, HR, and Owner portals.",
+        description: signatureUrl ? "Site proof and customer acknowledgment recorded. Invoice issuance is a separate review." : "Your site evidence was saved.",
       })
 
       proofSubmittedRef.current = false
+      setProofSaved(false)
+      savedVersionRef.current = null
       submissionIdRef.current = null
       if (onSuccess) onSuccess()
       onClose()
@@ -256,7 +222,7 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={open => { if (!open && !submitting) onClose() }}>
       <DialogContent className="max-w-lg rounded-2xl p-6">
         <DialogHeader>
           <div className="flex items-center gap-2">
@@ -283,6 +249,7 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
               capture="environment"
               className="hidden"
               onChange={handleImageSelect}
+              disabled={submitting || proofSaved}
             />
 
             {photoUrl ? (
@@ -302,6 +269,7 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
                     variant="outline"
                     size="sm"
                     onClick={() => fileInputRef.current?.click()}
+                    disabled={submitting || proofSaved}
                     className="h-7 text-xs rounded-lg"
                   >
                     Retake / Change Photo
@@ -312,6 +280,7 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
+                    disabled={submitting || proofSaved}
                 className="w-full border-2 border-dashed border-primary/30 hover:border-primary/60 bg-primary/5 hover:bg-primary/10 transition-all rounded-xl p-6 flex flex-col items-center justify-center gap-2 text-center group cursor-pointer"
               >
                 <div className="p-3 rounded-full bg-primary/10 group-hover:scale-110 transition-transform">
@@ -333,6 +302,7 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
             <Textarea
               placeholder="Describe work completed, materials installed, or inspection observations..."
               value={notes}
+              disabled={submitting || proofSaved}
               onChange={(e) => setNotes(e.target.value)}
               className="text-xs rounded-xl min-h-17.5"
             />
@@ -342,7 +312,7 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs font-bold">Updated Job Stage</Label>
-              <Select value={stage} onValueChange={setStage}>
+              <Select value={stage} disabled={submitting || proofSaved} onValueChange={value => { setStage(value); if (value !== 'completed') { setSignatureUrl(''); setShowSignaturePad(false) } }}>
                 <SelectTrigger className="h-9 text-xs rounded-xl">
                   <SelectValue placeholder="Select stage" />
                 </SelectTrigger>
@@ -360,7 +330,7 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
                 type="button"
                 variant="outline"
                 onClick={handleCaptureGps}
-                disabled={isCapturingGps}
+                disabled={isCapturingGps || submitting || proofSaved}
                 className="w-full h-9 text-xs font-bold rounded-xl border-primary/20 hover:bg-primary/5 text-primary justify-start"
               >
                 {isCapturingGps ? (
@@ -374,13 +344,14 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
                   ? "Locating Site..."
                   : gpsLocation
                   ? `${gpsLocation.lat.toFixed(2)}, ${gpsLocation.lng.toFixed(2)}`
-                  : "Verify GPS Site"}
+                  : "Capture GPS (optional)"}
               </Button>
             </div>
           </div>
 
-          {/* Customer E-Signature Option */}
-          <div className="pt-2 border-t">
+          {/* Customer acknowledgment is separate from field completion. */}
+          {proofSaved && <p role="status" className="rounded-md border p-2 text-xs">Site proof is saved. You can retry the acknowledgment without duplicating it.</p>}
+          {stage === 'completed' && <div className="pt-2 border-t">
             {!showSignaturePad && !signatureUrl ? (
               <Button
                 type="button"
@@ -388,12 +359,12 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
                 onClick={() => setShowSignaturePad(true)}
                 className="w-full h-9 text-xs font-bold rounded-xl border border-dashed text-primary hover:bg-primary/5"
               >
-                <Signature className="h-4 w-4 mr-2" /> Collect Customer E-Signature On-Site Now
+                <Signature className="h-4 w-4 mr-2" /> Capture Customer Acknowledgment On-Site
               </Button>
             ) : signatureUrl ? (
               <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 flex items-center justify-between">
                 <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Customer E-Signature Saved
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Customer signature captured (not yet submitted)
                 </span>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setSignatureUrl("")} className="h-7 text-xs text-rose-600">
                   Reset
@@ -404,11 +375,11 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
                 onSaveSignature={(dataUrl) => {
                   setSignatureUrl(dataUrl)
                   setShowSignaturePad(false)
-                  toast({ title: "Signature Locked", description: "Customer signature captured." })
+                  toast({ title: "Signature captured", description: "Submit to record the acknowledgment on the completed job." })
                 }}
               />
             )}
-          </div>
+          </div>}
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0 pt-2">
@@ -419,11 +390,11 @@ export function ProofOfWorkModal({ jobId, isOpen, onClose, onSuccess }: ProofOfW
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={submitting}
+            disabled={submitting || isCapturingGps}
             className="h-9 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
           >
             {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
-            {submitting ? "Submitting Proof..." : "Submit Proof & Sync"}
+            {submitting ? "Submitting Proof..." : proofSaved ? "Retry acknowledgment" : "Submit Site Proof"}
           </Button>
         </DialogFooter>
       </DialogContent>
