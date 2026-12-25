@@ -404,7 +404,7 @@ export default function OwnerDashboard() {
       { label: "Invoiced", amount: invoiced },
       { label: "Collected", amount: paid },
       { label: "Pending", amount: outstanding },
-      { label: "Tax", amount: tax },
+      { label: "GST invoiced", amount: tax },
     ]
   }, [financeSummary])
 
@@ -827,7 +827,7 @@ export default function OwnerDashboard() {
               {/* Financial Metric Strip (Real /api/finance/summary) */}
               <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <div className="rounded-xl bg-slate-50/70 p-3 dark:bg-slate-950/40">
-                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Revenue (Collected)</p>
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Collected Payments</p>
                   <p className="mt-1 text-lg sm:text-xl font-black tabular-nums text-slate-900 dark:text-white">
                     {financeSummary ? `₹${Number(financeSummary.total_paid || 0).toLocaleString("en-IN")}` : "—"}
                   </p>
@@ -847,12 +847,12 @@ export default function OwnerDashboard() {
                 </div>
 
                 <div className="rounded-xl bg-slate-50/70 p-3 dark:bg-slate-950/40">
-                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Tax Collected</p>
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">GST Invoiced</p>
                   <p className="mt-1 text-lg sm:text-xl font-black tabular-nums text-slate-900 dark:text-white">
                     {financeSummary ? `₹${Number(financeSummary.total_tax_collected || 0).toLocaleString("en-IN")}` : "—"}
                   </p>
                   <p className="text-[10px] font-medium text-purple-600 dark:text-purple-400">
-                    GST ledger total
+                    Billed GST total
                   </p>
                 </div>
 
