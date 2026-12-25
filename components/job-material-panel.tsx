@@ -13,7 +13,7 @@ type Allocation = {
 }
 type Stock = { id: number; name: string; unit: string; quantity: string; reserved_quantity: string; available_quantity: string }
 type Data = {
-  allocations: Allocation[]; items: Stock[]; canReserve: boolean;
+  allocations: Allocation[]; items: Stock[]; canReserve: boolean; quantityScale?: number;
   requests: {id:number;item_name:string;quantity:string;unit:string|null;status:string;purchase_status:string|null}[];
   summary: {allocation_count: number; open_count: number; missing_cost_count: number; consumed_count: number; recorded_material_cost: string|null};
   invoice: {invoice_number: string; subtotal: string; status: string}|null
@@ -66,6 +66,8 @@ export function JobMaterialPanel({jobId,onRecordsChanged,refreshVersion=0}: {job
     }finally{inFlight.current=false;setBusy(false)}
   }
   const selectedStock=data?.items.find(s=>String(s.id)===item)
+  const quantityScale=typeof data?.quantityScale==="number"&&Number.isInteger(data.quantityScale)?Math.min(3,Math.max(0,data.quantityScale)):0
+  const quantityStep=10**(-quantityScale)
   const moneyKnown=data?.summary.recorded_material_cost!=null
   const canCompare=!!data?.invoice&&moneyKnown&&data.summary.consumed_count>0&&data.summary.missing_cost_count===0&&data.summary.open_count===0
   return <Card className="border-border/70 shadow-xs">
@@ -95,6 +97,7 @@ export function JobMaterialPanel({jobId,onRecordsChanged,refreshVersion=0}: {job
         {data.summary.open_count>0&&<p className="text-xs text-amber-700">Settle or release all open reservations before issuing this job invoice.</p>}
         {data.canReserve&&<form className="space-y-2 rounded-lg border p-3" onSubmit={e=>{e.preventDefault();if(!selectedStock||pending||!Number.isFinite(Number(quantity))||Number(quantity)<=0||Number(quantity)>Number(selectedStock.available_quantity))return;void execute({path:base,body:{request_id:crypto.randomUUID(),inventory_item_id:String(selectedStock.id),quantity},label:"Stock reservation"})}}>
           <p className="font-semibold text-xs">Reserve stock</p>
+          {quantityScale===0&&<p className="text-xs text-muted-foreground">Inventory accepts whole units only.</p>}
           <label className="text-xs text-muted-foreground block" htmlFor="job-stock-search">Search inventory (up to 50 matches)</label>
           <Input id="job-stock-search" value={search} onChange={e=>{setSearch(e.target.value);setItem("")}} placeholder="Find a material" disabled={busy||!!pending}/>
           <label className="text-xs text-muted-foreground block" htmlFor="job-stock-item">Inventory item</label>
@@ -103,7 +106,7 @@ export function JobMaterialPanel({jobId,onRecordsChanged,refreshVersion=0}: {job
             {data.items.map(s=><option value={s.id} key={s.id}>{s.name} ({s.available_quantity} {s.unit} available)</option>)}
           </select>
           <div className="flex items-end gap-2">
-            <div className="flex-1"><label htmlFor="job-stock-quantity" className="text-xs text-muted-foreground">Quantity {selectedStock?.unit||""}</label><Input id="job-stock-quantity" type="number" min="0.001" step="0.001" max={selectedStock?.available_quantity} value={quantity} onChange={e=>setQuantity(e.target.value)} required disabled={busy||!!pending}/></div>
+            <div className="flex-1"><label htmlFor="job-stock-quantity" className="text-xs text-muted-foreground">Quantity {selectedStock?.unit||""}</label><Input id="job-stock-quantity" type="number" min={quantityStep} step={quantityStep} max={selectedStock?.available_quantity} value={quantity} onChange={e=>setQuantity(e.target.value)} required disabled={busy||!!pending}/></div>
             <Button type="submit" disabled={busy||!!pending||loading||!selectedStock||!quantity}>Reserve</Button>
           </div>
         </form>}
@@ -130,7 +133,7 @@ export function JobMaterialPanel({jobId,onRecordsChanged,refreshVersion=0}: {job
             </form>}
             {selected?.id===a.id&&!costOnly&&<form className="space-y-2 pt-2 border-t" onSubmit={e=>{e.preventDefault();if(pending)return;void execute({path:base+"/"+a.id+"/settle",body:{consumed_quantity:consumed,actual_cost:cost||null,cost_reference:reference.trim()||null},label:"Material settlement"})}}>
               <label className="text-xs block" htmlFor="consumed">Quantity actually consumed (enter 0 to release all)</label>
-              <Input id="consumed" type="number" min="0" max={a.reserved_quantity} step="0.001" value={consumed} onChange={e=>{setConsumed(e.target.value);if(Number(e.target.value)===0){setCost("");setReference("")}}} required disabled={busy||!!pending}/>
+              <Input id="consumed" type="number" min="0" max={a.reserved_quantity} step={quantityStep} value={consumed} onChange={e=>{setConsumed(e.target.value);if(Number(e.target.value)===0){setCost("");setReference("")}}} required disabled={busy||!!pending}/>
               {Number(consumed)>0&&<><label className="text-xs block" htmlFor="cost">Actual total cost of consumed stock (optional, INR)</label><Input id="cost" type="number" min="0" step="0.01" value={cost} onChange={e=>{setCost(e.target.value);if(!e.target.value)setReference("")}} disabled={busy||!!pending}/>{cost!==""&&<><label className="text-xs block" htmlFor="cost-reference">Cost evidence (supplier bill, valuation reference)</label><Input id="cost-reference" minLength={3} maxLength={250} value={reference} onChange={e=>setReference(e.target.value)} required disabled={busy||!!pending}/></>}</>}
               <p className="text-xs text-muted-foreground">This records physical consumption and releases the remaining reservation. It does not invoice the customer. Confirm actual usage before saving.</p>
               <div className="flex gap-2"><Button type="submit" size="sm" disabled={busy||!!pending||consumed===""}>Confirm settlement</Button><Button type="button" variant="outline" size="sm" disabled={busy||!!pending} onClick={()=>setSelected(null)}>Cancel</Button></div>
