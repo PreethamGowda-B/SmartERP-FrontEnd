@@ -31,7 +31,8 @@ test("unavailable inventory is not reported healthy",()=>{
 });
 test("notification prompt dismissal survives portal route changes during session",()=>{
  const source=file("components/notification-permission-prompt.tsx");
- assert.match(source,/sessionStorage.setItem\("smarterp:notification-prompt-dismissed","1"\)/);
- assert.match(source,/sessionStorage.getItem\("smarterp:notification-prompt-dismissed"\)==="1"/);
+ assert.match(source,/"smarterp:notification-prompt-dismissed:"\+accountKey/);
+ assert.match(source,/sessionStorage.setItem\(dismissKey,"1"\)/);
+ assert.match(source,/sessionStorage.getItem\(dismissKey\)==="1"/);
  assert.match(source,/onClick=\{dismiss\}/);
 });

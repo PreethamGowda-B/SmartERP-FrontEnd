@@ -52,6 +52,7 @@ export function NotificationCenterDrawer() {
     markAllAsRead,
     getUnreadCount,
     refreshNotifications,
+    browserPushStatus, enableBrowserPush, disableBrowserPush,
   } = useNotifications()
 
   const [filterCategory, setFilterCategory] = React.useState<string>("all")
@@ -70,7 +71,7 @@ export function NotificationCenterDrawer() {
     const typeStr = (n.type || "system").toLowerCase()
     const matchesCategory =
       filterCategory === "all" ||
-      (filterCategory === "task" && (typeStr === "job" || typeStr === "task" || typeStr === "material_request")) ||
+      (filterCategory === "task" && (typeStr.includes("job") || typeStr.includes("task") || typeStr.includes("material"))) ||
       typeStr.includes(filterCategory)
     const matchesSearch =
       (n.title || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -142,6 +143,17 @@ export function NotificationCenterDrawer() {
             </div>
           </div>
 
+          {browserPushStatus!=="unsupported" && (
+            <div className="rounded-xl border border-border bg-card p-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold">Browser notifications</p>
+                <p className="text-[11px] text-muted-foreground" role="status">
+                  {browserPushStatus==="enabled"?"Registered for this account":browserPushStatus==="blocked"?"Blocked in browser settings":browserPushStatus==="connecting"?"Registering…":browserPushStatus==="unavailable"?"Registration unavailable. In-app alerts still work.":browserPushStatus==="disabled"?"Disabled on this browser":"Enable to receive Chrome alerts"}
+                </p>
+              </div>
+              {browserPushStatus==="enabled"?<Button variant="outline" size="sm" onClick={()=>void disableBrowserPush()}>Disable</Button>:browserPushStatus!=="blocked"&&browserPushStatus!=="connecting"?<Button size="sm" onClick={()=>void enableBrowserPush()}>Enable</Button>:null}
+            </div>
+          )}
           {/* Search Bar */}
           <div className="relative pt-1">
             <Search className="h-3.5 w-3.5 absolute left-3 top-3 text-muted-foreground" />

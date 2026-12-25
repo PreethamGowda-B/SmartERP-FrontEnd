@@ -131,6 +131,17 @@ export const signIn = async (email: string, password: string): Promise<User | nu
 
 
 export const signOut = async (): Promise<void> => {
+  if(typeof window!=="undefined"){
+    const previousUser=getCurrentUser()
+    // Stop old browser tabs from restoring an opted-in device while sign-out
+    // revokes it. Memory credentials stay available for the scoped DELETE.
+    safeLocalStorage.removeItem("smarterp_user")
+    safeLocalStorage.removeItem("smarterp_admin_user")
+    try{
+      const {pushPrincipal,revokeBrowserPush}=await import("@/lib/browser-push")
+      await Promise.race([revokeBrowserPush(pushPrincipal(previousUser)),new Promise<void>(resolve=>setTimeout(resolve,4000))])
+    }catch{}
+  }
   clearTokens()
   safeLocalStorage.removeItem("smarterp_user")
   safeLocalStorage.removeItem("smarterp_admin_user")

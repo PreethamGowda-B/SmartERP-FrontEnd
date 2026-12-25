@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { apiClient, getAuthToken, getValidAccessToken } from "@/lib/apiClient"
 import { logger } from "@/lib/logger"
 import { playEnterpriseChime } from "@/lib/sound-chime"
+import { browserPushStatus as getBrowserPushStatus, pushPrincipal, registerBrowserPush, revokeBrowserPush, allowBrowserPush, storedPushPrincipalMatches, type BrowserPushStatus } from "@/lib/browser-push"
 import { mergeNotificationsById, notificationIdentity } from "@/lib/notification-dedupe"
 
 export interface Notification {
@@ -32,6 +33,9 @@ interface NotificationContextType {
   getUnreadCount: () => number
   refreshNotifications: () => Promise<void>
   isConnected: boolean
+  browserPushStatus: BrowserPushStatus
+  enableBrowserPush: () => Promise<void>
+  disableBrowserPush: () => Promise<void>
   isMuted: boolean
   toggleMute: () => void
   registerMessagingHandler: (handler: MessagingSSEHandler) => void
@@ -131,59 +135,51 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   }, [user, isLoading, isCustomerRoute, notificationOwnerKey])
 
   const fetchNotificationsRef = useRef(fetchNotifications)
-  const setupFCMRef = useRef<() => Promise<void>>(async () => {})
   useEffect(() => { fetchNotificationsRef.current = fetchNotifications }, [fetchNotifications])
-  const setupFCM = useCallback(async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) return;
-
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission === "granted") {
-        const { messaging, VAPID_KEY } = await import("@/lib/firebase");
-        if (!messaging) {
-          logger.log("FCM messaging disabled (missing firebaseConfig.projectId)");
-          return;
-        }
-        const { getToken: getFCMToken, onMessage } = await import("@firebase/messaging");
-
-        // Explicitly register service worker for reliability
-        const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
-        logger.log("✅ Service Worker registered:", registration.scope);
-
-        // Handle foreground messages
-        onMessage(messaging, (payload) => {
-          logger.log("🔔 FCM Foreground message received:", payload);
-          if (payload.notification) {
-            new Notification(payload.notification.title || "New Notification", {
-              body: payload.notification.body,
-              icon: '/icon.png',
-              badge: '/icon.png',
-              data: payload.data
-            });
-          }
-        });
-
-        const currentToken = await getFCMToken(messaging, {
-          vapidKey: VAPID_KEY,
-          serviceWorkerRegistration: registration,
-        });
-
-        if (currentToken) {
-          logger.log("✅ FCM Token generated:", currentToken);
-          await apiClient("/api/notifications/devices", {
-            method: "POST",
-            body: JSON.stringify({
-              fcmToken: currentToken,
-              deviceType: 'web'
-            }),
-          });
-        }
-      }
-    } catch (error) {
-      logger.error("❌ Error setting up FCM:", error);
+  const [browserPushStatus,setBrowserPushStatus]=useState<BrowserPushStatus>("unsupported")
+  const principal=pushPrincipal(user)
+  const currentPrincipalRef=useRef(principal)
+  currentPrincipalRef.current=principal
+  const refreshBrowserPush=useCallback(async()=>{
+    const active=pushPrincipal(userRef.current)
+    if(isCustomerRoute||isLoading||!active||!storedPushPrincipalMatches(active)){setBrowserPushStatus("unsupported");return}
+    const current=()=>{const p=currentPrincipalRef.current;return p?.id===active.id&&p?.companyId===active.companyId&&p?.role===active.role}
+    const status=getBrowserPushStatus(active)
+    setBrowserPushStatus(status)
+    if(status==="connecting"){
+      const result=await registerBrowserPush(active,current)
+      if(current())setBrowserPushStatus(result)
     }
-  }, []);
-  useEffect(() => { setupFCMRef.current = setupFCM }, [setupFCM])
+  },[isCustomerRoute,isLoading,notificationOwnerKey])
+
+  useEffect(()=>{
+    if(isLoading)return
+    void refreshBrowserPush()
+    const whenVisible=()=>{if(document.visibilityState==="visible")void refreshBrowserPush()}
+    document.addEventListener("visibilitychange",whenVisible)
+    window.addEventListener("online",whenVisible)
+    const onStorage=(event:StorageEvent)=>{if(event.key==="smarterp_user"||event.key===null)void refreshBrowserPush()}
+    window.addEventListener("storage",onStorage)
+    return()=>{document.removeEventListener("visibilitychange",whenVisible);window.removeEventListener("online",whenVisible);window.removeEventListener("storage",onStorage)}
+  },[refreshBrowserPush,isLoading])
+
+  const enableBrowserPush=useCallback(async()=>{
+    const active=pushPrincipal(userRef.current)
+    if(!active||isCustomerRoute)return
+    allowBrowserPush(active)
+    if(typeof window!=="undefined"&&"Notification" in window&&Notification.permission==="default"){
+      try{await Notification.requestPermission()}catch{}
+    }
+    await refreshBrowserPush()
+  },[isCustomerRoute,refreshBrowserPush])
+
+  const disableBrowserPush=useCallback(async()=>{
+    const active=pushPrincipal(userRef.current)
+    if(!active)return
+    setBrowserPushStatus("connecting")
+    await revokeBrowserPush(active,true)
+    setBrowserPushStatus("disabled")
+  },[])
 
   // Establish SSE connection for real-time notifications
   useEffect(() => {
@@ -216,7 +212,6 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       }
 
       fetchNotificationsRef.current()
-      setupFCMRef.current()
 
       const BACKEND_URL = getApiOrigin()
       const sseUrl = `${BACKEND_URL}/api/notifications/sse`
@@ -232,6 +227,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       }
 
       eventSource.onmessage = (event) => {
+        if(isCancelled||notificationOwnerKeyRef.current!==notificationOwnerKey)return
         try {
           const data = JSON.parse(event.data)
 
@@ -243,6 +239,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             }
           } else if (data.type === "notification") {
             let notification = data.data
+            const active=userRef.current
+            const currentCompany=String(active?.companyId??active?.company_id??"")
+            if(!active||!notification||String(notification.user_id??"")!==String(active.id)||String(notification.company_id??"")!==currentCompany)return
             if (notification && typeof notification.data === "string") {
               try { notification.data = JSON.parse(notification.data) } catch {}
             }
@@ -461,6 +460,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         getUnreadCount,
         refreshNotifications: fetchNotifications,
         isConnected,
+        browserPushStatus,
+        enableBrowserPush,
+        disableBrowserPush,
         isMuted,
         toggleMute,
         registerMessagingHandler,

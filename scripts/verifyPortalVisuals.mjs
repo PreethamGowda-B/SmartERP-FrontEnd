@@ -85,7 +85,7 @@ try{
   await send('Network.setBlockedURLs',{urls:['https://*']},s);
   await send('Network.setCookie',{name:'fixture_role',value:role,url:'http://127.0.0.1:3999',httpOnly:true,sameSite:'Lax'},s);
   const user=profiles[role],key=role==='superadmin'?'smarterp_admin_user':'smarterp_user';
-  const seed='if (location.origin==="http://127.0.0.1:3001"){ localStorage.setItem("theme","light");localStorage.setItem("cookie_consent","rejected");localStorage.setItem("smarterp_onboarding_completed","true");sessionStorage.setItem("smarterp:notification-prompt-dismissed","1");'+(role==='customer'?'': 'localStorage.setItem('+JSON.stringify(key)+','+JSON.stringify(JSON.stringify(user))+');')+'}';
+  const seed='if (location.origin==="http://127.0.0.1:3001"){ localStorage.setItem("theme","light");localStorage.setItem("cookie_consent","rejected");localStorage.setItem("smarterp_onboarding_completed","true");sessionStorage.setItem('+JSON.stringify("smarterp:notification-prompt-dismissed:"+user.id+":"+(user.companyId??""))+',"1");'+(role==='customer'?'': 'localStorage.setItem('+JSON.stringify(key)+','+JSON.stringify(JSON.stringify(user))+');')+'}';
   await send('Page.addScriptToEvaluateOnNewDocument',{source:seed},s);
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false},s);
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'},{name:'prefers-reduced-motion',value:'no-preference'}]},s);

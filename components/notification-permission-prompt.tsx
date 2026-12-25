@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
+import { useAuth } from "@/contexts/auth-context"
+import { useNotifications } from "@/contexts/notification-context"
 import { Bell, ShieldCheck, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,23 +17,27 @@ import {
 
 export function NotificationPermissionPrompt() {
   const pathname = usePathname()
+  const {user,isLoading}=useAuth()
+  const {browserPushStatus,enableBrowserPush}=useNotifications()
   const [mounted, setMounted] = useState(false)
   const [showPrompt, setShowPrompt] = useState(false)
-  const dismissed=useRef(false)
+  const accountKey=user?String(user.id)+":"+String(user.companyId??user.company_id??""):null
+  const dismissKey=accountKey?"smarterp:notification-prompt-dismissed:"+accountKey:null
+  const dismissed=useRef<string|null>(null)
   const dismiss=()=>{
-    dismissed.current=true
-    try {sessionStorage.setItem("smarterp:notification-prompt-dismissed","1")} catch {}
+    dismissed.current=dismissKey
+    if(dismissKey)try {sessionStorage.setItem(dismissKey,"1")} catch {}
     setShowPrompt(false)
   }
 
   useEffect(() => {
     setMounted(true)
-    if (!/^(\/owner|\/employee|\/hr|\/admin|\/super-admin)(\/|$)/.test(pathname || "")) {
+    if (isLoading||!user||browserPushStatus!=="permission_required"||!/^(\/owner|\/employee|\/hr)(\/|$)/.test(pathname || "")) {
       setShowPrompt(false)
       return
     }
-    if(dismissed.current)return
-    try {if(sessionStorage.getItem("smarterp:notification-prompt-dismissed")==="1")return} catch {}
+    if(!dismissKey||dismissed.current===dismissKey)return
+    try {if(sessionStorage.getItem(dismissKey)==="1")return} catch {}
     // Check if browser supports notifications
     if (typeof window === "undefined" || !("Notification" in window)) return
 
@@ -43,15 +49,11 @@ export function NotificationPermissionPrompt() {
       }, 5000)
       return () => clearTimeout(timer)
     }
-  }, [pathname])
+  }, [pathname,user,isLoading,browserPushStatus,dismissKey])
 
   const handleEnable = async () => {
-    const permission = await Notification.requestPermission()
     dismiss()
-    if (permission === "granted") {
-      // The NotificationProvider will pick this up on next render/effect
-      window.location.reload() 
-    }
+    await enableBrowserPush()
   }
 
   if (!mounted || !showPrompt) return null
@@ -65,7 +67,7 @@ export function NotificationPermissionPrompt() {
           </div>
           <DialogTitle className="text-center text-xl">Never Miss an Update</DialogTitle>
           <DialogDescription className="text-center pt-2">
-            Enable notifications to receive real-time alerts for:
+            Allow Chrome notifications for job updates, attendance reminders, and payroll notices. In-app notifications remain available even if you decline.
           </DialogDescription>
         </DialogHeader>
         
@@ -76,7 +78,7 @@ export function NotificationPermissionPrompt() {
             </div>
             <div>
               <p className="font-medium">Instant Jobs</p>
-              <p className="text-sm text-muted-foreground">Receive new job assignments on your lock screen.</p>
+              <p className="text-sm text-muted-foreground">See new job assignments and task reminders.</p>
             </div>
           </div>
           
@@ -85,8 +87,8 @@ export function NotificationPermissionPrompt() {
               <ShieldCheck className="h-5 w-5 text-green-600" />
             </div>
             <div>
-              <p className="font-medium">Real-time Approvals</p>
-              <p className="text-sm text-muted-foreground">Get notified instantly when your material requests are approved.</p>
+              <p className="font-medium">Attendance and payroll updates</p>
+              <p className="text-sm text-muted-foreground">Get reminders before your company’s late clock-in cutoff and alerts when payroll is available.</p>
             </div>
           </div>
         </div>
