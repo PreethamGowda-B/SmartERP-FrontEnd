@@ -1,5 +1,6 @@
 'use client';
 
+import { PortalHeroArt } from "@/components/portal-hero-art"
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -87,8 +88,9 @@ export default function CustomerDashboardPage() {
     <div className="min-h-screen bg-[#f5f7fb] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <CustomerNavbar />
       <main className="mx-auto w-full max-w-[1320px] px-4 pb-12 pt-7 sm:px-6 lg:px-8 lg:pt-9">
-        <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="customer-dashboard-hero mb-6 overflow-hidden rounded-[24px] border border-[#dfe7f5] bg-[linear-gradient(112deg,#fff_0%,#f5f8ff_53%,#edf2ff_100%)] px-5 py-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:px-8 sm:py-7">
-          <div className="relative z-10 flex flex-col justify-between gap-5 md:flex-row md:items-center">
+        <section className="erp-hero mb-6">
+          <div className="erp-hero-inner">
+            <div className="erp-hero-copy flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div className="min-w-0">
               <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Customer workspace</div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">Welcome back, {firstName}</h1>
@@ -102,8 +104,9 @@ export default function CustomerDashboardPage() {
               <Link href="/customer/create-job" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-[0_7px_18px_rgba(48,86,214,.2)] transition hover:-translate-y-0.5 hover:bg-blue-700"><Plus className="h-4 w-4" />New service request</Link>
             </div>
           </div>
-          <div className="customer-dashboard-orbit" aria-hidden="true"><span /><i /><b /></div>
-        </motion.section>
+            <PortalHeroArt portal="customer" />
+          </div>
+        </section>
 
         {error && jobs.length > 0 && <div role="alert" className="mb-5 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"><span>{error} Previously loaded requests remain visible.</span><button type="button" onClick={() => fetchDashboardData(true)} className="shrink-0 font-semibold underline underline-offset-2">Try again</button></div>}
 
@@ -113,8 +116,8 @@ export default function CustomerDashboardPage() {
           <>
             <section aria-label="Request summary" className="mb-9">
               <div className="mb-3 flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">Request overview</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Status counts are based on the latest {jobs.length} requests shown here.</p></div><Link href="/customer/jobs" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-300">All requests <ArrowRight size={14} /></Link></div>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {stats.map(({ label, value, hint, icon: Icon, tone }, index) => <motion.div key={label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * .05 }} className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_18px_rgba(28,46,83,.035)] dark:border-slate-800 dark:bg-slate-900 sm:p-5"><div className="flex items-start justify-between gap-2"><span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</span><span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl customer-metric-${tone}`}><Icon size={17} /></span></div><div className="mt-3 text-3xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-white">{value}</div><p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">{hint}</p></motion.div>)}
+              <div className="erp-dashboard-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {stats.map(({ label, value, hint, icon: Icon, tone }) => <div key={label} className="erp-metric rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_18px_rgba(28,46,83,.035)] dark:border-slate-800 dark:bg-slate-900 sm:p-5"><div className="flex items-start justify-between gap-2"><span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</span><span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl customer-metric-${tone}`}><Icon size={17} /></span></div><div className="mt-3 text-3xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-white">{value}</div><p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">{hint}</p></div>)}
               </div>
             </section>
 
@@ -136,7 +139,7 @@ export default function CustomerDashboardPage() {
               </section>
 
               <aside className="space-y-7">
-                <section><div className="mb-4"><h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Quick access</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Go directly to a customer workspace.</p></div><div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-1">{quickLinks.map(({ href, label, detail, icon: Icon, tone }) => <Link key={href} href={href} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl customer-quick-${tone}`}><Icon size={18} /></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-slate-800 group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-300">{label}</span><span className="mt-1 block text-[10px] leading-4 text-slate-500 dark:text-slate-400">{detail}</span></span><ArrowRight size={14} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" /></Link>)}</div></section>
+                <section><div className="mb-4"><h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Quick access</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Go directly to a customer workspace.</p></div><div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-1">{quickLinks.map(({ href, label, detail, icon: Icon, tone }) => <Link key={href} href={href} className="erp-metric group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl customer-quick-${tone}`}><Icon size={18} /></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-slate-800 group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-300">{label}</span><span className="mt-1 block text-[10px] leading-4 text-slate-500 dark:text-slate-400">{detail}</span></span><ArrowRight size={14} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" /></Link>)}</div></section>
                 <section className="rounded-2xl border border-blue-100 bg-[linear-gradient(140deg,#eef3ff,#f8faff)] p-4 dark:border-slate-800 dark:bg-slate-900"><span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-blue-700 shadow-sm dark:bg-slate-800 dark:text-blue-300"><MessageCircle size={17} /></span><h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">Need to add a request?</h3><p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">Share the issue and relevant machine details with your service company.</p><Link href="/customer/create-job" className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-900 dark:text-blue-300">Create service request <ArrowRight size={14} /></Link></section>
               </aside>
             </div>

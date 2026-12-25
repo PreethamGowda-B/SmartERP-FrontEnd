@@ -296,14 +296,14 @@ export function OwnerSidebar() {
   return (
     <>
       {/* Mobile Header Bar */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-card border-b px-4 flex items-center justify-between shadow-xs">
+      <div className="erp-navbar lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-card border-b px-4 flex items-center justify-between shadow-xs">
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
             size="icon"
             className="h-9 w-9"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            aria-label="Toggle navigation menu"
+            aria-label="Toggle navigation menu" aria-expanded={isMobileMenuOpen}
           >
             {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </Button>
@@ -317,9 +317,9 @@ export function OwnerSidebar() {
 
       {/* Sidebar */}
       <aside
-        aria-label="Owner navigation sidebar"
+        aria-label="Owner navigation sidebar" data-collapsed={isCollapsed}
         className={cn(
-          "fixed inset-y-0 left-0 z-40 pt-14 lg:pt-0 bg-card border-r border-border flex flex-col transform transition-transform duration-300 ease-in-out shadow-xs h-dvh overflow-visible overscroll-y-contain lg:translate-x-0",
+          "erp-sidebar fixed inset-y-0 left-0 z-40 pt-14 lg:pt-0 bg-card border-r border-border flex flex-col transform transition-transform duration-300 ease-in-out shadow-xs h-dvh overflow-visible overscroll-y-contain lg:translate-x-0",
           isCollapsed ? "w-64 lg:w-20" : "w-64",
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         )}
@@ -338,14 +338,14 @@ export function OwnerSidebar() {
         {/* Header */}
         <div className={cn("p-4 border-b border-sidebar-border/80 flex items-center shrink-0 bg-sidebar/50 backdrop-blur-md", isCollapsed ? "lg:justify-center lg:px-2" : "justify-between")}>
           <div className="flex items-center gap-2.5 flex-nowrap whitespace-nowrap shrink-0 min-w-0">
-            <div className="p-2 bg-primary/10 rounded-xl border border-primary/20 shadow-xs shrink-0">
+            <div className="erp-brand-mark p-2 bg-primary/10 rounded-xl border border-primary/20 shadow-xs shrink-0">
               <Building2 className="h-5 w-5 text-primary" />
             </div>
             <div className={cn("flex flex-col min-w-0 flex-nowrap whitespace-nowrap", isCollapsed && "lg:hidden")}>
               <h1 className="text-sm font-black tracking-tight text-foreground truncate flex-nowrap whitespace-nowrap">
                 SmartERP
               </h1>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 flex-nowrap whitespace-nowrap w-fit">
+              <span className="erp-role-label text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 flex-nowrap whitespace-nowrap w-fit">
                 Owner Portal
               </span>
             </div>
@@ -432,7 +432,7 @@ export function OwnerSidebar() {
                                 toggleGroup(item.name)
                               }
                             }}
-                            aria-expanded={isOpen}
+                            aria-expanded={isOpen} aria-label={item.name} title={item.name} data-nav-group
                             className={cn(
                               "w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 group text-left",
                               hasActiveChild
@@ -447,9 +447,9 @@ export function OwnerSidebar() {
                                   hasActiveChild ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
                                 )}
                               />
-                              <span className="truncate">{item.name}</span>
+                              <span data-nav-label className="truncate">{item.name}</span>
                             </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div data-nav-detail className="flex items-center gap-1.5 shrink-0">
                               <span
                                 className={cn(
                                   "text-[10px] px-1.5 py-0.2 rounded-md font-mono transition-colors",
@@ -470,11 +470,12 @@ export function OwnerSidebar() {
 
                           {/* Nested Child Items */}
                           {isOpen && (
-                            <div className="ml-3 pl-2.25 border-l-2 border-border/60 space-y-1 pt-0.5">
+                            <div data-nav-children className="ml-3 pl-2.25 border-l-2 border-border/60 space-y-1 pt-0.5">
                               {item.children.map((child) => {
                                 const isChildActive = isNavLeafActive(child, pathname, allNavHrefs)
                                 return (
                                   <NavLink
+                                    active={isChildActive}
                                     key={child.name}
                                     href={child.href}
                                     id={child.name}
@@ -492,7 +493,7 @@ export function OwnerSidebar() {
                                         isChildActive && "text-primary font-bold"
                                       )}
                                     />
-                                    <span className="truncate">{child.name}</span>
+                                    <span data-nav-label className="truncate">{child.name}</span>
                                   </NavLink>
                                 )
                               })}
@@ -506,6 +507,7 @@ export function OwnerSidebar() {
                     const isActive = isNavLeafActive(item, pathname, allNavHrefs)
                     return (
                       <NavLink
+                        active={isActive}
                         key={item.name}
                         href={item.href}
                         id={item.name}

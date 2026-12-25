@@ -25,17 +25,17 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between",
+        "erp-page-heading flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between",
         className
       )}
     >
       <div className="min-w-0 space-y-1">
         {eyebrow && (
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+          <p data-slot="page-eyebrow" className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             {eyebrow}
           </p>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground truncate">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground break-words">
           {title}
         </h1>
         {description && (
@@ -86,7 +86,7 @@ export function StatusBadge({
   className,
 }: StatusBadgeProps) {
   return (
-    <span
+    <span data-status-tone={tone}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
         TONE_CLASSES[tone],
@@ -94,7 +94,7 @@ export function StatusBadge({
       )}
     >
       {dot && (
-        <span
+        <span data-status-dot
           aria-hidden="true"
           className={cn("h-1.5 w-1.5 rounded-full shrink-0", DOT_CLASSES[tone])}
         />
@@ -132,29 +132,29 @@ export function KpiCard({
   const content = (
     <div
       className={cn(
-        "rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)] transition-colors",
-        interactive && "hover:border-primary/40 hover:bg-accent/30 cursor-pointer",
+        "erp-metric h-full rounded-xl border border-border bg-card p-3.5 sm:p-5 shadow-[var(--shadow-card)] transition-colors",
+        interactive && "hover:border-primary/40 cursor-pointer",
         className
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-medium text-muted-foreground truncate">
+        <p className="text-xs font-medium text-muted-foreground break-words">
           {label}
         </p>
         {Icon && (
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+          <div data-slot="metric-icon" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </div>
         )}
       </div>
       <div className="mt-2.5 flex flex-wrap items-baseline gap-2">
-        <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+        <span data-slot="metric-value" className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground tabular-nums">
           {value}
         </span>
         {delta && <StatusBadge label={delta} tone={deltaTone} dot={false} />}
       </div>
       {hint && (
-        <p className="mt-1.5 text-xs text-muted-foreground truncate">{hint}</p>
+        <p className="mt-1.5 text-xs text-muted-foreground break-words">{hint}</p>
       )}
     </div>
   )

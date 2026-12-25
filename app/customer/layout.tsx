@@ -13,7 +13,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
   return (
     <CustomerAuthProvider>
       <CustomerNotificationProvider>
-        <div className="customer-portal min-h-screen pb-16 lg:pb-0">
+        <div data-portal="customer" className="erp-workspace customer-portal min-h-screen pb-16 lg:pb-0">
           {children}
           <CustomerMobileNav />
         </div>

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLoading } from '@/contexts/loading-context'
 
-export function NavLink({ href, children, id, className, onClick }: { href: string; children: React.ReactNode; id?: string; className?: string; onClick?: (e?: React.MouseEvent) => void }) {
+export function NavLink({ href, children, id, className, onClick, active }: { href: string; children: React.ReactNode; id?: string; className?: string; active?: boolean; onClick?: (e?: React.MouseEvent) => void }) {
   const pathname = usePathname()
   const { showLoading } = useLoading()
 
@@ -27,7 +27,7 @@ export function NavLink({ href, children, id, className, onClick }: { href: stri
   }
 
   return (
-    <Link href={href} prefetch={false} onClick={handleClick} className={className}>
+    <Link href={href} prefetch={false} onClick={handleClick} className={className} data-slot="workspace-nav-link" aria-label={id} title={id} aria-current={(active ?? pathname === href) ? "page" : undefined}>
       {children}
     </Link>
   )

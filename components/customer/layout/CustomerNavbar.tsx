@@ -41,7 +41,7 @@ export function CustomerNavbar() {
     ? customer.name.split(' ').map((part: string) => part[0]).join('').toUpperCase().slice(0, 2)
     : '?';
 
-  const isActive = (href: string) => pathname === href || (href !== '/customer/dashboard' && pathname.startsWith(href));
+  const isActive = (href: string) => pathname === href || (href !== '/customer/dashboard' && pathname.startsWith(`${href}/`));
   const linkClass = (href: string) => `flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors ${
     isActive(href)
       ? 'border border-[var(--customer-primary)]/20 bg-[var(--customer-primary)]/10 text-[var(--customer-primary)]'
@@ -49,7 +49,7 @@ export function CustomerNavbar() {
   }`;
 
   return (
-    <nav aria-label="Customer portal navigation" className="sticky top-0 z-50 border-b border-[var(--customer-border)]/90 bg-[var(--customer-surface)]/90 shadow-[0_4px_24px_rgba(20,34,69,.04)] backdrop-blur-xl">
+    <nav aria-label="Customer portal navigation" className="erp-navbar sticky top-0 z-50 border-b border-[var(--customer-border)]/90 bg-[var(--customer-surface)]/90 shadow-[0_4px_24px_rgba(20,34,69,.04)] backdrop-blur-xl">
       <div className="mx-auto max-w-7xl px-3 sm:px-5 lg:px-8">
         <div className="flex h-[68px] items-center justify-between gap-2">
           <Link href="/customer/dashboard" className="group flex min-w-0 shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--customer-primary)] focus-visible:ring-offset-2">
@@ -62,7 +62,7 @@ export function CustomerNavbar() {
             </span>
           </Link>
 
-          <div className="hidden shrink-0 items-center gap-0.5 lg:flex">
+          <div className="hidden shrink-0 items-center gap-0.5 xl:flex">
             {NAV_ITEMS.filter((item) => item.group === 'main').map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} className={linkClass(href)} aria-current={isActive(href) ? 'page' : undefined}>
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{label}
@@ -99,13 +99,13 @@ export function CustomerNavbar() {
             {customer && (
               <Link href="/customer/profile" title="View profile" aria-label="View profile" className={`flex h-10 items-center gap-2 rounded-xl border px-2 transition-colors ${isActive('/customer/profile') ? 'border-[var(--customer-primary)]/25 bg-[var(--customer-primary)]/10' : 'border-[var(--customer-border)] bg-[var(--customer-surface-soft)] hover:bg-black/5 dark:hover:bg-white/5'}`}>
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 text-[10px] font-extrabold text-blue-800 dark:from-blue-400/15 dark:to-indigo-400/15 dark:text-blue-200">{initials}</span>
-                <span className="hidden max-w-[125px] truncate text-xs font-semibold text-[var(--customer-ink)] md:inline">{customer.name || customer.email}</span>
+                <span className="hidden max-w-[100px] truncate text-xs font-semibold text-[var(--customer-ink)] 2xl:inline">{customer.name || customer.email}</span>
               </Link>
             )}
             <button type="button" onClick={() => void logout()} className="hidden min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-[var(--customer-muted)] transition-colors hover:bg-rose-500/10 hover:text-rose-600 sm:flex" aria-label="Sign out">
               <LogOut className="h-4 w-4" aria-hidden="true" /><span className="hidden xl:inline">Sign out</span>
             </button>
-            <button type="button" onClick={() => setMobileOpen((open) => !open)} aria-expanded={mobileOpen} aria-controls="customer-mobile-navigation" aria-label={mobileOpen ? 'Close customer navigation' : 'Open customer navigation'} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--customer-muted)] transition-colors hover:bg-black/5 hover:text-[var(--customer-ink)] dark:hover:bg-white/5 lg:hidden">
+            <button type="button" onClick={() => setMobileOpen((open) => !open)} aria-expanded={mobileOpen} aria-controls="customer-mobile-navigation" aria-label={mobileOpen ? 'Close customer navigation' : 'Open customer navigation'} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--customer-muted)] transition-colors hover:bg-black/5 hover:text-[var(--customer-ink)] dark:hover:bg-white/5 xl:hidden">
               {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </button>
           </div>
@@ -114,7 +114,7 @@ export function CustomerNavbar() {
 
       <AnimatePresence>
         {mobileOpen && (
-          <motion.div id="customer-mobile-navigation" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden border-t border-[var(--customer-border)] bg-[var(--customer-surface)] lg:hidden">
+          <motion.div id="customer-mobile-navigation" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden border-t border-[var(--customer-border)] bg-[var(--customer-surface)] xl:hidden">
             <div className="mx-auto max-h-[calc(100dvh-68px)] max-w-7xl space-y-1 overflow-y-auto px-4 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
               {customer && (
                 <div className="mb-2 flex items-center gap-3 border-b border-[var(--customer-border)] px-2 py-3">

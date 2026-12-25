@@ -1,5 +1,6 @@
 "use client"
 
+import { PortalHeroArt } from "@/components/portal-hero-art"
 import React, { useEffect, useState, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { 
@@ -159,8 +160,11 @@ export default function AdminDashboard() {
     <AdminLayout>
       <div className="space-y-8 font-sans pb-12">
         {/* ── Page Header ──────────────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+        <section className="erp-hero">
+          <div className="erp-hero-inner">
+            <div className="erp-hero-copy flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <span className="erp-hero-kicker">Platform control plane</span>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
               Platform Overview
             </h1>
@@ -169,7 +173,7 @@ export default function AdminDashboard() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Button
               variant="outline"
               size="sm"
@@ -190,7 +194,10 @@ export default function AdminDashboard() {
               </Button>
             </Link>
           </div>
-        </div>
+            </div>
+            <PortalHeroArt portal="superadmin" />
+          </div>
+        </section>
 
         {/* Error Notice */}
         {error && (
@@ -206,9 +213,9 @@ export default function AdminDashboard() {
         )}
 
         {/* ── Primary KPI Grid (4 Cards) ───────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="erp-dashboard-grid erp-dense-metrics grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {/* Card 1: Total Companies */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3 hover:shadow-xs transition-shadow">
+          <div className="erp-metric p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3 hover:shadow-xs transition-shadow">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Companies</span>
               <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -237,7 +244,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Card 2: Total Users */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3 hover:shadow-xs transition-shadow">
+          <div className="erp-metric p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3 hover:shadow-xs transition-shadow">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Users</span>
               <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
@@ -266,7 +273,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Card 3: Active Subscriptions */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3 hover:shadow-xs transition-shadow">
+          <div className="erp-metric p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3 hover:shadow-xs transition-shadow">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Subscriptions</span>
               <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -287,7 +294,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Card 4: 30d Retention */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3 hover:shadow-xs transition-shadow">
+          <div className="erp-metric p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3 hover:shadow-xs transition-shadow">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">30d Retention</span>
               <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">

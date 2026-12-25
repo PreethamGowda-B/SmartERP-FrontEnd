@@ -98,7 +98,7 @@ export function AdminTopNav({
   }
 
   return (
-    <header className="h-16 border-b border-slate-200/80 bg-white/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 font-sans shadow-2xs">
+    <header className="erp-navbar h-16 border-b border-slate-200/80 bg-white/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 font-sans shadow-2xs">
       {/* Left Breadcrumb & Mobile Menu Toggle */}
       <div className="flex items-center gap-3">
         {/* Mobile Hamburger */}
@@ -106,6 +106,7 @@ export function AdminTopNav({
           variant="ghost"
           size="icon"
           onClick={onOpenMobileMenu}
+          aria-label="Open platform navigation"
           className="lg:hidden h-9 w-9 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl"
         >
           <Menu className="h-5 w-5" />

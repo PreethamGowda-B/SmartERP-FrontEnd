@@ -68,7 +68,7 @@ export function OwnerLayout({ children, noPadding = false }: OwnerLayoutProps) {
   }
 
   return (
-    <div className={cn("min-h-screen bg-background overflow-x-clip", noPadding && "h-dvh overflow-hidden flex flex-col")}>
+    <div data-portal="owner" className={cn("erp-workspace min-h-screen bg-background overflow-x-clip", noPadding && "h-dvh overflow-hidden flex flex-col")}>
       <OwnerSidebar />
       <div className={cn("pt-14 lg:pt-0 min-w-0 w-full transition-[padding] duration-300", isCollapsed ? "lg:pl-20" : "lg:pl-64", noPadding && "flex-1 flex flex-col h-full min-h-0 overflow-hidden")}>
         <DashboardTrialBanner />
@@ -89,7 +89,7 @@ function MainContent({ children, noPadding = false }: { children: React.ReactNod
   return (
     <main
       className={cn(
-        "transition-opacity duration-150 ease-out",
+        "erp-content transition-opacity duration-150 ease-out",
         isActivelyLoading ? "opacity-80" : "opacity-100",
         noPadding
           ? "p-0 pb-0 sm:pb-0 h-[calc(100dvh-3.5rem)] lg:h-dvh overflow-hidden flex flex-col flex-1 min-h-0"

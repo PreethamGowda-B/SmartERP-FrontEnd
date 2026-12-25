@@ -137,9 +137,9 @@ export function AdminSidebar({
   const allHrefs = navGroups.flatMap(g => g.items.map(i => `${secretPrefix}${i.href}`))
 
   return (
-    <aside
+    <aside aria-label="Platform administration navigation"
       className={cn(
-        "flex flex-col bg-white border-r border-slate-200/80 transition-all duration-300 ease-in-out font-sans select-none z-30",
+        "erp-sidebar flex flex-col bg-white border-r border-slate-200/80 transition-all duration-300 ease-in-out font-sans select-none z-30",
         isMobile ? "w-72 h-full" : isOpen ? "w-64" : "w-20"
       )}
     >
@@ -189,6 +189,7 @@ export function AdminSidebar({
                 <a
                   key={item.name}
                   href={fullHref}
+                  data-slot="workspace-nav-link" aria-label={item.name} aria-current={isActive ? "page" : undefined}
                   onClick={() => {
                     startNavigation(fullHref)
                     if (isMobile) closeMobile?.()

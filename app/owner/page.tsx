@@ -1,5 +1,6 @@
 "use client"
 
+import { PortalHeroArt } from "@/components/portal-hero-art"
 import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { OwnerLayout } from "@/components/owner-layout"
@@ -44,7 +45,6 @@ import { UserAvatar } from "@/components/ui/user-avatar"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { ProactiveAIInsights } from "@/components/proactive-ai-insights"
 import {
-  KpiSparkline,
   OwnerAiAssistantCard,
   OwnerAiCreditCard,
   OwnerMessagesCard,
@@ -493,18 +493,13 @@ export default function OwnerDashboard() {
           </div>
 
           {/* ── Premium Welcome Banner ── */}
-          <section className="relative isolate overflow-hidden rounded-3xl border border-blue-100/90 bg-gradient-to-r from-[#eef4ff] via-[#f5f8ff] to-[#e4efff] p-5 shadow-[0_8px_30px_rgba(37,99,235,0.06)] dark:border-blue-900/40 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/40 sm:p-6">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-70">
-              <svg viewBox="0 0 1200 180" preserveAspectRatio="none" className="h-full w-full text-blue-200/60 dark:text-blue-900/30">
-                <path d="M0,120 C240,60 420,160 680,100 C920,45 1060,120 1200,80 L1200,180 L0,180 Z" fill="currentColor" opacity="0.45" />
-                <path d="M0,145 C300,105 560,175 840,125 C1010,95 1120,130 1200,115 L1200,180 L0,180 Z" fill="currentColor" opacity="0.35" />
-              </svg>
-            </div>
-
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="space-y-1.5">
+          <section className="erp-hero">
+            <div className="erp-hero-inner">
+              <div className="erp-hero-copy flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0 space-y-1.5">
+                <span className="erp-hero-kicker">Owner workspace</span>
                 <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-                  Welcome back, {firstName} <span aria-hidden="true">👋</span>
+                  Welcome back, {firstName}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
                   Here&apos;s what&apos;s happening with your business today.
@@ -564,14 +559,10 @@ export default function OwnerDashboard() {
                   {isRefreshing ? "Syncing…" : "Sync Data"}
                 </Button>
               </div>
+              </div>
+              <PortalHeroArt portal="owner" />
             </div>
           </section>
-
-          {/* Subscription & Proactive Insights */}
-          <div className="space-y-3">
-            <SubscriptionStatus />
-            <ProactiveAIInsights />
-          </div>
 
           {/* ── 4 Premium KPI Cards ── */}
           {error && !metrics ? (
@@ -592,12 +583,12 @@ export default function OwnerDashboard() {
               </div>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="erp-dashboard-grid grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
               {/* 1. Total / Active Jobs */}
               <button
                 type="button"
                 onClick={() => router.push("/owner/jobs")}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_4px_18px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_10px_28px_rgba(37,99,235,0.08)] dark:border-slate-800 dark:bg-slate-900"
+                className="erp-metric group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_4px_18px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_10px_28px_rgba(37,99,235,0.08)] dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
@@ -617,7 +608,6 @@ export default function OwnerDashboard() {
                   <span className="truncate text-[11px] font-medium text-blue-600 dark:text-blue-400">
                     {activeJobs === 0 ? "No active orders" : "In progress & accepted"}
                   </span>
-                  <KpiSparkline color="#2563eb" points={[Math.max(1, activeJobs - 3), Math.max(1, activeJobs - 2), Math.max(1, activeJobs - 4), Math.max(1, activeJobs - 1), activeJobs || 1, activeJobs + 1 || 1]} />
                 </div>
               </button>
 
@@ -625,7 +615,7 @@ export default function OwnerDashboard() {
               <button
                 type="button"
                 onClick={() => router.push("/owner/employees")}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_4px_18px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-purple-300 hover:shadow-[0_10px_28px_rgba(124,58,237,0.08)] dark:border-slate-800 dark:bg-slate-900"
+                className="erp-metric group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_4px_18px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-purple-300 hover:shadow-[0_10px_28px_rgba(124,58,237,0.08)] dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
@@ -645,7 +635,6 @@ export default function OwnerDashboard() {
                   <span className="truncate text-[11px] font-medium text-purple-600 dark:text-purple-400">
                     {totalEmployees === 0 ? "No employees yet" : "Registered workforce"}
                   </span>
-                  <KpiSparkline color="#7c3aed" points={[Math.max(1, totalEmployees - 1), Math.max(1, totalEmployees - 1), totalEmployees || 1, totalEmployees || 1, totalEmployees || 1]} />
                 </div>
               </button>
 
@@ -653,7 +642,7 @@ export default function OwnerDashboard() {
               <button
                 type="button"
                 onClick={() => router.push("/owner/attendance")}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_4px_18px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_10px_28px_rgba(16,185,129,0.08)] dark:border-slate-800 dark:bg-slate-900"
+                className="erp-metric group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_4px_18px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_10px_28px_rgba(16,185,129,0.08)] dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
@@ -676,7 +665,7 @@ export default function OwnerDashboard() {
                   <span className="truncate text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                     {totalEmployees > 0 ? `${attendancePct}% coverage today` : "Add team to track"}
                   </span>
-                  <KpiSparkline color="#10b981" points={[Math.max(1, attendancePct - 25), Math.max(1, attendancePct - 15), Math.max(1, attendancePct - 20), Math.max(1, attendancePct - 5), attendancePct || 1]} />
+                  {totalEmployees > 0 && <span aria-hidden="true" className="erp-current-meter bg-emerald-100 dark:bg-emerald-950"><span className="bg-emerald-500" style={{ width: `${Math.max(0, Math.min(100, attendancePct))}%` }} /></span>}
                 </div>
               </button>
 
@@ -684,7 +673,7 @@ export default function OwnerDashboard() {
               <button
                 type="button"
                 onClick={() => router.push("/owner/finance")}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_4px_18px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-[0_10px_28px_rgba(245,158,11,0.08)] dark:border-slate-800 dark:bg-slate-900"
+                className="erp-metric group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_4px_18px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-[0_10px_28px_rgba(245,158,11,0.08)] dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
@@ -715,13 +704,19 @@ export default function OwnerDashboard() {
                       ? "Total spent"
                       : "On Track"}
                   </span>
-                  <KpiSparkline color="#f59e0b" points={[12, 18, 16, 28, 24, 34, Math.max(10, Math.min(60, Math.round(budgetUtil) || 26))]} />
+                  {totalBudget > 0 && <span aria-hidden="true" className="erp-current-meter bg-amber-100 dark:bg-amber-950"><span className="bg-amber-500" style={{ width: `${Math.max(0, Math.min(100, Number(budgetUtil) || 0))}%` }} /></span>}
                 </div>
               </button>
             </div>
           )}
 
           <BusinessActionCenter />
+
+          {/* Subscription and inventory insights remain accessible after operational priorities. */}
+          <div className="space-y-3">
+            <ProactiveAIInsights />
+            <SubscriptionStatus />
+          </div>
 
           {/* Pending Approvals Alert Strip (only when real pending work requests exist or error) */}
           {(approvalLoadError || (pendingApprovals !== null && pendingApprovals > 0)) && (

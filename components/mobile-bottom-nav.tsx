@@ -43,7 +43,7 @@ export function MobileBottomNav({ portal }: { portal: "employee" | "customer" })
   return (
     <nav
       aria-label={`${portal} mobile navigation`}
-      className="fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur-md lg:hidden"
+      className="erp-mobile-nav fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur-md lg:hidden"
     >
       <ul className="grid grid-cols-5 items-stretch pb-[env(safe-area-inset-bottom)]">
         {items.map((item) => {

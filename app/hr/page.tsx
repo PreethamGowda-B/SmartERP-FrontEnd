@@ -1,5 +1,6 @@
 "use client"
 
+import { PortalHeroArt } from "@/components/portal-hero-art"
 import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
 import { HRLayout } from "@/components/hr-layout"
@@ -104,7 +105,10 @@ export default function HRDashboard() {
   return (
     <HRLayout>
       <div className="space-y-6 max-w-7xl mx-auto">
-        <PageHeader
+        <section className="erp-hero">
+          <div className="erp-hero-inner">
+            <div className="erp-hero-copy">
+              <PageHeader className="erp-dashboard-heading"
           eyebrow="HR Workspace"
           title="People Operations"
           description="Monitor attendance, manage employee lifecycle requests, and review hiring activity."
@@ -132,7 +136,11 @@ export default function HRDashboard() {
               </Button>
             </>
           }
-        />
+              />
+            </div>
+            <PortalHeroArt portal="hr" />
+          </div>
+        </section>
 
         {loading ? (
           <div className="space-y-6">
@@ -145,7 +153,7 @@ export default function HRDashboard() {
         ) : (
           <>
             {/* Primary KPI Row */}
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="erp-dashboard-grid grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               <KpiCard
                 label="Active Employees"
                 value={analytics.totalHeadcount}

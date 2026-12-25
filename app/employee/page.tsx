@@ -1,5 +1,6 @@
 "use client"
 
+import { PortalHeroArt } from "@/components/portal-hero-art"
 import { useState, useEffect, useCallback } from "react"
 import { EmployeeLayout } from "@/components/employee-layout"
 import { ClockInOut } from "@/components/clock-in-out"
@@ -202,9 +203,12 @@ export default function EmployeeDashboard() {
         )}
 
         {/* Executive Header & Weather */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-1 border-b border-border/60">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
+        <section className="erp-hero">
+          <div className="erp-hero-inner">
+            <div className="erp-hero-copy flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="min-w-0 space-y-1">
+            <span className="erp-hero-kicker">Field workspace</span>
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                 Good {new Date().getHours() < 12 ? "Morning" : new Date().getHours() < 18 ? "Afternoon" : "Evening"},{" "}
                 <span className="text-amber-600">
@@ -221,17 +225,20 @@ export default function EmployeeDashboard() {
           </div>
 
           <DateTimeWeather />
-        </div>
+            </div>
+            <PortalHeroArt portal="employee" />
+          </div>
+        </section>
 
         {/* Quick Action Ribbon */}
-        <div className="flex flex-wrap items-center gap-2.5 p-2 rounded-2xl bg-card border border-border/80 shadow-xs">
+        <div className="erp-quick-actions flex flex-wrap items-center gap-2.5 p-2 rounded-2xl bg-card border border-border/80 shadow-xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-2 select-none">
             Quick Actions:
           </span>
           <Button
             size="sm"
             variant="outline"
-            className="text-xs h-8 font-semibold gap-1.5 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 border-border/70"
+            className="text-xs h-10 sm:h-9 font-semibold gap-1.5 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 border-border/70"
             onClick={() => router.push("/employee/time-tracking")}
           >
             <Clock className="h-3.5 w-3.5 text-amber-500" />
@@ -241,7 +248,7 @@ export default function EmployeeDashboard() {
           <Button
             size="sm"
             variant="outline"
-            className="text-xs h-8 font-semibold gap-1.5 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 border-border/70"
+            className="text-xs h-10 sm:h-9 font-semibold gap-1.5 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 border-border/70"
             onClick={() => router.push("/employee/machines")}
           >
             <Cpu className="h-3.5 w-3.5 text-blue-500" />
@@ -251,7 +258,7 @@ export default function EmployeeDashboard() {
           <Button
             size="sm"
             variant="outline"
-            className="text-xs h-8 font-semibold gap-1.5 hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400 border-border/70"
+            className="text-xs h-10 sm:h-9 font-semibold gap-1.5 hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400 border-border/70"
             onClick={() => router.push("/employee/materials")}
           >
             <Package className="h-3.5 w-3.5 text-orange-500" />
@@ -261,7 +268,7 @@ export default function EmployeeDashboard() {
           <Button
             size="sm"
             variant="outline"
-            className="text-xs h-8 font-semibold gap-1.5 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 border-border/70"
+            className="text-xs h-10 sm:h-9 font-semibold gap-1.5 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 border-border/70"
             onClick={() => router.push("/employee/hr-hub")}
           >
             <Calendar className="h-3.5 w-3.5 text-emerald-500" />
@@ -271,7 +278,7 @@ export default function EmployeeDashboard() {
           <Button
             size="sm"
             variant="outline"
-            className="text-xs h-8 font-semibold gap-1.5 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 border-border/70 ml-auto"
+            className="text-xs h-10 sm:h-9 font-semibold gap-1.5 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 border-border/70 sm:ml-auto"
             onClick={() => router.push("/employee/knowledge-base")}
           >
             <BookOpen className="h-3.5 w-3.5 text-purple-500" />
@@ -280,9 +287,9 @@ export default function EmployeeDashboard() {
         </div>
 
         {/* 4 Top KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <div className="erp-dashboard-grid erp-dense-metrics grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {/* Active Assignments */}
-          <Card className="border-border/80 shadow-xs hover:shadow-md transition-all">
+          <Card className="erp-metric border-border/80 shadow-xs hover:shadow-md transition-all">
             <CardContent className="p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <div>
@@ -304,7 +311,7 @@ export default function EmployeeDashboard() {
           </Card>
 
           {/* Weekly Hours Logged */}
-          <Card className="border-border/80 shadow-xs hover:shadow-md transition-all">
+          <Card className="erp-metric border-border/80 shadow-xs hover:shadow-md transition-all">
             <CardContent className="p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <div className="flex-1 pr-2">
@@ -326,7 +333,7 @@ export default function EmployeeDashboard() {
           </Card>
 
           {/* Pending Supply Requests */}
-          <Card className="border-border/80 shadow-xs hover:shadow-md transition-all">
+          <Card className="erp-metric border-border/80 shadow-xs hover:shadow-md transition-all">
             <CardContent className="p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <div>
@@ -348,7 +355,7 @@ export default function EmployeeDashboard() {
           </Card>
 
           {/* Unread Alerts & Notifications */}
-          <Card className="border-border/80 shadow-xs hover:shadow-md transition-all">
+          <Card className="erp-metric border-border/80 shadow-xs hover:shadow-md transition-all">
             <CardContent className="p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <div>

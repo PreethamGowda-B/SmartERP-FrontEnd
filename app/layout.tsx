@@ -31,6 +31,7 @@ import { DomRangeErrorSuppressor } from "@/components/dom-range-error-suppressor
 import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { getApiOrigin } from "@/lib/api-environment.mjs"
 import "./globals.css"
+import "./portal-workspace.css"
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.prozync.in"),

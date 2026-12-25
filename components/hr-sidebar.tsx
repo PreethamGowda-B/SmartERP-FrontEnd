@@ -157,14 +157,14 @@ export function HRSidebar() {
   return (
     <>
       {/* Mobile Header Bar */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-card border-b px-4 flex items-center justify-between shadow-xs">
+      <div className="erp-navbar lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-card border-b px-4 flex items-center justify-between shadow-xs">
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
             size="icon"
             className="h-9 w-9"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            aria-label="Toggle navigation menu"
+            aria-label="Toggle navigation menu" aria-expanded={isMobileMenuOpen}
           >
             {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </Button>
@@ -178,9 +178,9 @@ export function HRSidebar() {
 
       {/* Sidebar */}
       <aside
-        aria-label="HR navigation sidebar"
+        aria-label="HR navigation sidebar" data-collapsed={isCollapsed}
         className={cn(
-          "fixed inset-y-0 left-0 z-40 pt-14 lg:pt-0 bg-card border-r border-border flex flex-col transform transition-transform duration-300 ease-in-out shadow-xs h-dvh overflow-visible overscroll-y-contain lg:translate-x-0",
+          "erp-sidebar fixed inset-y-0 left-0 z-40 pt-14 lg:pt-0 bg-card border-r border-border flex flex-col transform transition-transform duration-300 ease-in-out shadow-xs h-dvh overflow-visible overscroll-y-contain lg:translate-x-0",
           isCollapsed ? "w-64 lg:w-20" : "w-64",
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full",
         )}
@@ -199,12 +199,12 @@ export function HRSidebar() {
         {/* Header */}
         <div className={cn("p-4 border-b border-sidebar-border/80 flex items-center shrink-0 bg-sidebar/50 backdrop-blur-md", isCollapsed ? "lg:justify-center lg:px-2" : "justify-between")}>
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-2 bg-primary/10 rounded-xl border border-primary/20 shadow-xs shrink-0">
+            <div className="erp-brand-mark p-2 bg-primary/10 rounded-xl border border-primary/20 shadow-xs shrink-0">
               <Building2 className="h-5 w-5 text-primary" />
             </div>
             <div className={cn("flex flex-col min-w-0", isCollapsed && "lg:hidden")}>
               <h1 className="text-sm font-black tracking-tight text-foreground truncate">SmartERP</h1>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 w-fit">
+              <span className="erp-role-label text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 w-fit">
                 HR Portal
               </span>
             </div>
@@ -243,6 +243,7 @@ export function HRSidebar() {
           {/* Dashboard */}
           <div className="space-y-1">
             <NavLink
+              active={isHRNavActive(dashboardItem, pathname)}
               key={dashboardItem.name}
               href={dashboardItem.href}
               id={dashboardItem.name}
@@ -277,6 +278,7 @@ export function HRSidebar() {
                     const isActive = isHRNavActive(item, pathname)
                     return (
                       <NavLink
+                        active={isActive}
                         key={item.name}
                         href={item.href}
                         id={item.name}

@@ -163,15 +163,15 @@ export function EmployeeSidebar() {
     <>
       {/* Mobile menu button */}
       <div className={cn("lg:hidden fixed top-4 z-[60] transition-all duration-300", isMobileMenuOpen ? "left-[212px]" : "left-4")}>
-        <Button variant="outline" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}>
+        <Button variant="outline" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-expanded={isMobileMenuOpen} aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}>
           {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </Button>
       </div>
 
       {/* Sidebar */}
-      <div
+      <aside aria-label="Employee navigation sidebar" data-collapsed={isCollapsed}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 lg:z-40 bg-card lg:bg-card/95 lg:backdrop-blur-md border-r border-border transform transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-dvh overflow-visible overscroll-y-contain",
+          "erp-sidebar fixed inset-y-0 left-0 z-50 lg:z-40 bg-card lg:bg-card/95 lg:backdrop-blur-md border-r border-border transform transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-dvh overflow-visible overscroll-y-contain",
           isCollapsed ? "w-64 lg:w-20" : "w-64",
           isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full",
         )}
@@ -190,12 +190,12 @@ export function EmployeeSidebar() {
         {/* Logo and Brand Header */}
         <div className={cn("p-4 border-b border-border/80 flex items-center shrink-0 bg-background/50", isCollapsed ? "lg:justify-center lg:px-2" : "justify-between lg:pr-5")}>
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-amber-600 to-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/20 ring-1 ring-white/20 shrink-0">
+            <div className="erp-brand-mark h-9 w-9 rounded-xl bg-gradient-to-tr from-amber-600 to-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/20 ring-1 ring-white/20 shrink-0">
               <HardHat className="h-5 w-5" />
             </div>
             <div className={cn("flex flex-col min-w-0", isCollapsed && "lg:hidden")}>
               <h1 className="text-sm font-black tracking-tight text-foreground truncate">SmartERP</h1>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 w-fit">
+              <span className="erp-role-label text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 w-fit">
                 Staff Portal
               </span>
             </div>
@@ -220,7 +220,7 @@ export function EmployeeSidebar() {
           >
             <span className="flex items-center gap-2 truncate">
               <Search className="h-3.5 w-3.5 text-muted-foreground group-hover:text-amber-500 transition-colors shrink-0" />
-              <span className="truncate">Quick Search...</span>
+              <span className={cn("truncate", isCollapsed && "lg:hidden")}>Quick Search...</span>
             </span>
             <kbd className="hidden sm:inline-flex items-center gap-0.5 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-background/80 border border-border/80 text-muted-foreground shadow-2xs shrink-0">
               <span className="text-[9px]">⌘</span>K
@@ -228,7 +228,7 @@ export function EmployeeSidebar() {
           </button>
           {navCategories.map((category) => (
             <div key={category.title} className="space-y-1">
-              <h3 className="px-3 text-[10px] font-bold tracking-wider uppercase text-muted-foreground/70 mb-1.5 select-none">
+              <h3 data-nav-heading className="px-3 text-[10px] font-bold tracking-wider uppercase text-muted-foreground/70 mb-1.5 select-none">
                 {category.title}
               </h3>
               {category.items.map((item) => {
@@ -240,7 +240,7 @@ export function EmployeeSidebar() {
                     <div key={item.name} className="space-y-1">
                       <button
                         type="button"
-                        onClick={() => toggleGroup(item.name)}
+                        onClick={() => toggleGroup(item.name)} aria-expanded={isGroupOpen} aria-label={item.name} title={item.name} data-nav-group
                         className={cn(
                           "w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-150 group text-left select-none",
                           hasActiveChild
@@ -255,24 +255,26 @@ export function EmployeeSidebar() {
                               hasActiveChild ? "text-amber-500" : "text-muted-foreground group-hover:text-foreground"
                             )}
                           />
-                          <span className="truncate">{item.name}</span>
+                          <span data-nav-label className="truncate">{item.name}</span>
                         </div>
                         {isGroupOpen ? (
-                          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
+                          <ChevronDown data-nav-detail className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
                         ) : (
-                          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
+                          <ChevronRight data-nav-detail className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
                         )}
                       </button>
 
                       {isGroupOpen && (
-                        <div className="pl-3.5 ml-2.5 border-l border-border/60 space-y-0.5 mt-0.5">
+                        <div data-nav-children className="pl-3.5 ml-2.5 border-l border-border/60 space-y-0.5 mt-0.5">
                           {item.children.map((child) => {
                             const isChildActive = isRouteActive(pathname, child.href, allHrefs)
                             return (
                               <NavLink
+                                active={isChildActive}
                                 key={child.name}
                                 href={child.href}
                                 id={child.name}
+                                onClick={() => setIsMobileMenuOpen(false)}
                                 className={cn(
                                   "flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 group relative",
                                   isChildActive
@@ -287,7 +289,7 @@ export function EmployeeSidebar() {
                                       isChildActive ? "text-amber-500" : "text-muted-foreground group-hover:text-foreground"
                                     )}
                                   />
-                                  <span className="truncate">{child.name}</span>
+                                  <span data-nav-label className="truncate">{child.name}</span>
                                 </div>
                               </NavLink>
                             )
@@ -303,9 +305,11 @@ export function EmployeeSidebar() {
                 const isMsg = item.name.includes("Messages")
                 return (
                   <NavLink
+                    active={isActive}
                     key={item.name}
                     href={item.href}
                     id={item.name}
+                    onClick={() => setIsMobileMenuOpen(false)}
                     className={cn(
                       "flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-150 group relative select-none",
                       isActive
@@ -324,7 +328,7 @@ export function EmployeeSidebar() {
                     </div>
 
                     {isMsg && unreadCount > 0 && (
-                      <span className="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full min-w-[1.25rem] text-center shadow-xs animate-pulse">
+                      <span data-nav-detail className="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full min-w-[1.25rem] text-center shadow-xs animate-pulse">
                         {unreadCount}
                       </span>
                     )}
@@ -364,7 +368,7 @@ export function EmployeeSidebar() {
             </Button>
           </div>
         </div>
-      </div>
+      </aside>
 
       {/* Mobile overlay */}
       {isMobileMenuOpen && (

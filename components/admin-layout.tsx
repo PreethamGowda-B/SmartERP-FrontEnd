@@ -216,7 +216,7 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
 
   return (
     <AdminNavigationContext.Provider value={{ isInsideAdminLayout: true, isNavigating, pendingHref, startNavigation }}>
-      <div className="flex h-screen bg-slate-50/60 text-slate-900 overflow-hidden overflow-x-hidden font-sans">
+      <div data-portal="superadmin" className="erp-workspace flex h-dvh bg-slate-50/60 text-slate-900 overflow-hidden overflow-x-hidden font-sans">
         {/* Desktop Sidebar */}
         <div className="hidden lg:flex relative shrink-0">
           <AdminSidebar
@@ -287,7 +287,7 @@ function AdminLayoutShell({ children }: AdminLayoutProps) {
           )}
 
           {/* Page Content Body */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent relative">
+          <main className="erp-content flex-1 overflow-y-auto overflow-x-hidden px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent relative">
             <div className="max-w-7xl mx-auto min-w-0">
               {children}
             </div>
