@@ -77,6 +77,14 @@ export default function EmployeeOnboardingPage() {
   const [isProcessing, setIsProcessing] = useState(false)
 
   const codeInputRef = useRef<HTMLInputElement>(null)
+  const completingRef = useRef(false)
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current)
+    }
+  }, [])
 
   // Prefill initial user data from Google / Auth state
   useEffect(() => {
@@ -88,8 +96,8 @@ export default function EmployeeOnboardingPage() {
       if (user.department) setDepartment(user.department)
 
       // If user is already part of a company, redirect to portal
-      if (user.company_id || user.companyId) {
-        router.push("/employee")
+      if ((user.company_id || user.companyId) && !completingRef.current) {
+        router.replace("/employee")
       }
     }
   }, [user, router])
@@ -181,6 +189,7 @@ export default function EmployeeOnboardingPage() {
       const response = await responsePromise
 
       if (response.ok && response.user) {
+        completingRef.current = true
         setLinkingPhase(4) // 04 Preparing workspace
 
         // Persist session tokens & user state
@@ -196,14 +205,16 @@ export default function EmployeeOnboardingPage() {
         await new Promise((r) => setTimeout(r, 350))
         setCurrentStep("success")
 
-        // Smooth automatic transition into dashboard
-        setTimeout(() => {
-          window.location.href = "/employee"
+        // Use client-side navigation so in-memory access/refresh tokens
+        // set via setTokens are preserved across the transition.
+        redirectTimerRef.current = setTimeout(() => {
+          router.replace("/employee")
         }, 2200)
       } else {
         throw new Error(response.message || "Failed to link company")
       }
     } catch (err: any) {
+      completingRef.current = false
       setIsProcessing(false)
       setCurrentStep("company")
       setVerifyState("error")
