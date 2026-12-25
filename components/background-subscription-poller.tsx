@@ -14,7 +14,7 @@ export function BackgroundSubscriptionPoller() {
   const pollerRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
-    if (isPublic) return
+    if (isPublic || pathname?.startsWith("/employee/onboarding")) return
     const token = getAccessToken()
     if (!token || isTokenExpired(token)) return
 
@@ -71,7 +71,7 @@ export function BackgroundSubscriptionPoller() {
       if (pollerRef.current) clearInterval(pollerRef.current)
       clearTimeout(timeoutTimer)
     }
-  }, [toast, isPublic])
+  }, [toast, isPublic, pathname])
 
   return null
 }

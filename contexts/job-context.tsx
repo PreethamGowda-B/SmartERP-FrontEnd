@@ -103,8 +103,9 @@ export function JobProvider({ children }: { children: React.ReactNode }) {
     let intervalId: ReturnType<typeof setInterval> | null = null
 
     async function loadJobs() {
-      if (isPublic || !user || !storageKey || loadedScopeRef.current !== scope || requestInFlightRef.current) return
+      if (isPublic || pathname?.startsWith("/employee/onboarding") || !user || !storageKey || loadedScopeRef.current !== scope || requestInFlightRef.current) return
       if (String(user.role || "").toLowerCase() === "super_admin") return
+      if (!user.company_id && !(user as any).companyId) return
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return
       if (typeof navigator !== "undefined" && !navigator.onLine) return
       requestInFlightRef.current = true
@@ -237,7 +238,7 @@ export function JobProvider({ children }: { children: React.ReactNode }) {
         window.removeEventListener("online", handleActive)
       }
     }
-  }, [user, isLoading, isPublic, scope, storageKey])
+  }, [user, isLoading, isPublic, pathname, scope, storageKey])
 
 
   useEffect(() => {
@@ -371,7 +372,8 @@ export function JobProvider({ children }: { children: React.ReactNode }) {
   }, [jobs])
 
   const refreshJobs = useCallback(async () => {
-    if (isPublic || !user) return
+    if (isPublic || pathname?.startsWith("/employee/onboarding") || !user) return
+    if (String(user.role || "").toLowerCase() !== "super_admin" && !user.company_id && !(user as any).companyId) return
     setIsRetrying(true)
 
     // Ensure scope is active
@@ -459,7 +461,7 @@ export function JobProvider({ children }: { children: React.ReactNode }) {
       requestWaitersRef.current.splice(0).forEach((resolve) => resolve())
       setIsRetrying(false)
     }
-  }, [user, isPublic, scope, storageKey])
+  }, [user, isPublic, pathname, scope, storageKey])
 
   useEffect(() => {
     if (isPublic || !user) return

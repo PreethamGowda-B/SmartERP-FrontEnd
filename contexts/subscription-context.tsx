@@ -128,6 +128,17 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       return
     }
 
+    if (
+      pathname?.startsWith("/employee/onboarding") ||
+      (user.role !== "super_admin" && !user.company_id && !(user as any).companyId)
+    ) {
+      setPlan(DEFAULT_PLAN as SubscriptionPlan)
+      setStatusData(null)
+      setLoading(false)
+      setError(null)
+      return
+    }
+
     // Super admins have no company subscription — give them an unlimited sentinel plan
     if (user.role === 'super_admin') {
       const superAdminPlan: SubscriptionPlan = {
@@ -209,7 +220,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       inFlightPromiseRef.current = null
       setLoading(false)
     }
-  }, [user, isPublic, statusData])
+  }, [user, isPublic, pathname, statusData])
 
   useEffect(() => {
     fetchSubscriptionStatus()

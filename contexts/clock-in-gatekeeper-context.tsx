@@ -36,7 +36,14 @@ export function ClockInGatekeeperProvider({ children }: { children: React.ReactN
   const readAttendanceStatus = useCallback(async (): Promise<boolean | null> => {
     // The backend attendance row is authoritative. A saved browser marker must
     // never grant access when the API is unavailable or the shift was closed.
-    if (isPublicRoute(pathname) || (user?.role && user.role !== "employee") || (pathname && !pathname.startsWith("/employee"))) {
+    if (
+      isPublicRoute(pathname) ||
+      pathname?.startsWith("/employee/onboarding") ||
+      !user ||
+      (!user.company_id && !(user as any).companyId) ||
+      (user.role && user.role !== "employee") ||
+      (pathname && !pathname.startsWith("/employee"))
+    ) {
       setIsClockedIn(false)
       return false
     }
@@ -72,7 +79,7 @@ export function ClockInGatekeeperProvider({ children }: { children: React.ReactN
       setIsClockedIn(false)
       return null
     }
-  }, [user?.role, pathname])
+  }, [user, pathname])
 
   const refreshAttendance = useCallback(async () => {
     setLoading(true)
