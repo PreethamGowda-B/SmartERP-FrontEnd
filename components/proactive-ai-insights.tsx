@@ -22,16 +22,19 @@ export function ProactiveAIInsights() {
   const router = useRouter()
   const [lowStockItems, setLowStockItems] = React.useState<LowStockItem[]>([])
   const [loading, setLoading] = React.useState(true)
+  const [available,setAvailable]=React.useState(false)
 
   const fetchStockAlerts = React.useCallback(async () => {
     try {
       setLoading(true)
+      setAvailable(false)
       const data = await apiClient<LowStockItem[]>("/api/inventory/low-stock")
       if (Array.isArray(data)) {
         setLowStockItems(data)
+        setAvailable(true)
       }
     } catch {
-      // Non-blocking fallback
+      setLowStockItems([])
     } finally {
       setLoading(false)
     }
@@ -44,6 +47,8 @@ export function ProactiveAIInsights() {
   if (loading) {
     return null
   }
+
+  if(!available)return <Card className="border-border/60"><CardContent className="p-3 flex items-center justify-between gap-3 text-xs"><span>Inventory alert status unavailable.</span><Button size="sm" variant="outline" onClick={fetchStockAlerts}>Retry</Button></CardContent></Card>
 
   const hasBreach = lowStockItems.length > 0
   const criticalItems = lowStockItems.filter(i => Number(i.quantity) <= 0)

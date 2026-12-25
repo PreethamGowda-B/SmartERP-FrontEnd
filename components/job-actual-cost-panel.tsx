@@ -26,21 +26,23 @@ type Intent={path:string;body:Record<string,string|boolean>;label:string}
 const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10)
 const categories=["labor","travel","overhead","other"] as const
 
-export function JobActualCostPanel({jobId}:{jobId:string}){
+export function JobActualCostPanel({jobId,refreshVersion=0}:{jobId:string;refreshVersion?:number}){
  const base="/api/jobs/"+encodeURIComponent(jobId)+"/actual-costs"
  const [data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false)
+ const [loadedVersion,setLoadedVersion]=useState<number|null>(null)
  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[pending,setPending]=useState<Intent|null>(null)
  const [category,setCategory]=useState<string>("labor"),[amount,setAmount]=useState(""),[incurred,setIncurred]=useState(today),[evidence,setEvidence]=useState(""),[description,setDescription]=useState("")
  const [reverse,setReverse]=useState<Entry|null>(null),[reason,setReason]=useState(""),[correction,setCorrection]=useState("")
  const [reviewRef,setReviewRef]=useState(""),[confirm,setConfirm]=useState(false)
- const flight=useRef(false),seq=useRef(0)
+ const flight=useRef(false),seq=useRef(0),latestVersion=useRef(refreshVersion)
+ latestVersion.current=refreshVersion
  const refresh=useCallback(async()=>{
-  const n=++seq.current;setLoading(true)
-  try{const r=await apiClient<Data>(base,{skipCache:true} as RequestInit);if(n===seq.current){setData(r);setError("")}}
+  const n=++seq.current,version=latestVersion.current;setLoading(true)
+  try{const r=await apiClient<Data>(base,{skipCache:true} as RequestInit);if(n===seq.current){setData(r);setLoadedVersion(version);setError("")}}
   catch(e:any){if(n===seq.current){setData(null);setError(e?.message||"Cost records unavailable.")}}
   finally{if(n===seq.current)setLoading(false)}
  },[base])
- useEffect(()=>{void refresh();return()=>{seq.current++}},[refresh])
+ useEffect(()=>{setConfirm(false);void refresh();return()=>{seq.current++}},[refresh,refreshVersion])
  async function execute(intent:Intent){
   if(flight.current)return
   flight.current=true;setBusy(true);setPending(intent);setError("");setNotice("")
@@ -48,7 +50,8 @@ export function JobActualCostPanel({jobId}:{jobId:string}){
   catch(e:any){setError((e?.message||"Request could not be confirmed.")+" Refresh or retry the same request.")}
   finally{flight.current=false;setBusy(false)}
  }
- const s=data?.summary,disabled=busy||!!pending||loading
+ const current=loadedVersion===refreshVersion&&!loading
+ const s=current?data?.summary:undefined,disabled=busy||!!pending||!current
  return <Card className="border-border/70 shadow-xs">
   <CardHeader className="pb-3"><div className="flex justify-between items-start gap-3">
    <div><CardTitle className="text-sm font-bold flex items-center gap-2"><Banknote className="h-4 w-4 text-primary"/> Actual job costing</CardTitle><CardDescription className="mt-1 text-xs">Internal owner/admin records only. Enter supported costs, not customer billable rates or estimates.</CardDescription></div>
@@ -58,7 +61,7 @@ export function JobActualCostPanel({jobId}:{jobId:string}){
    {error&&<div role="alert" className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><AlertTriangle className="h-4 w-4 shrink-0"/>{error}</div>}
    {notice&&<p role="status" className="text-xs text-emerald-700">{notice}</p>}
    {pending&&<div className="rounded-lg border p-3 text-xs flex flex-wrap gap-2 items-center"><span className="flex-1">Previous request not confirmed. Retry the same ID to avoid double counting.</span><Button size="sm" disabled={busy} onClick={()=>void execute(pending)}>Retry same request</Button><Button variant="outline" size="sm" disabled={busy||loading} onClick={()=>{setPending(null);setConfirm(false);void refresh()}}>Dismiss &amp; refresh</Button></div>}
-   {!s&&!error&&<p className="text-xs text-muted-foreground">Loading actual job costs...</p>}
+   {!s&&!error&&<p className="text-xs text-muted-foreground">Refreshing actual job costs...</p>}
    {s&&<>
     <div className="grid gap-2 sm:grid-cols-3">
      <div className="rounded-xl bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Issued subtotal (excl. GST)</p><p className="font-bold text-lg">{costMoney(s.invoiced_subtotal)}</p></div>

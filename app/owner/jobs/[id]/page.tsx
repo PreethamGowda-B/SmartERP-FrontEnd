@@ -46,6 +46,12 @@ export default function OwnerJobDetailPage() {
   const router = useRouter()
   const jobId = params?.id as string
 
+  const [costRevision,setCostRevision]=React.useState(0)
+  const [materialRevision,setMaterialRevision]=React.useState(0)
+  const refreshCosts=React.useCallback(()=>setCostRevision(v=>v+1),[])
+  const jobGeneration=React.useRef(0)
+  const activeJobId=React.useRef(jobId)
+  activeJobId.current=jobId
   const [mounted, setMounted] = React.useState(false)
   const [job, setJob] = React.useState<any | null>(null)
   const [proofs, setProofs] = React.useState<any[]>([])
@@ -65,19 +71,23 @@ export default function OwnerJobDetailPage() {
   }, [])
 
   const fetchJobData = React.useCallback(async () => {
-    if (!jobId) return
+    if (!jobId || activeJobId.current!==jobId) return
+    const seq=++jobGeneration.current
     setLoading(true)
     setError(null)
     try {
       // Parallelize single job retrieval and proof-of-work gallery fetch
       const [jobResult, proofResult] = await Promise.allSettled([
-        apiClient<any>(`/api/jobs/${jobId}`),
+        apiClient<any>(`/api/jobs/${jobId}`, {skipCache:true} as RequestInit),
         apiClient<any>(`/api/jobs/${jobId}/proof-of-work`, { skipCache: true } as RequestInit),
       ])
 
+      if(seq!==jobGeneration.current)return
       if (jobResult.status === "fulfilled") {
         const jobRes = jobResult.value
-        setJob(jobRes?.job || jobRes)
+        const record=jobRes?.job || jobRes
+        if(String(record?.id)!==jobId)throw new Error("Job not found.")
+        setJob(record)
       } else {
         throw new Error("Job not found.")
       }
@@ -92,9 +102,9 @@ export default function OwnerJobDetailPage() {
         setProofError("Could not load site proof submissions.")
       }
     } catch (err: any) {
-      setError(err.message || "Failed to load job details.")
+      if(seq===jobGeneration.current){setJob(null);setError(err.message || "Failed to load job details.")}
     } finally {
-      setLoading(false)
+      if(seq===jobGeneration.current)setLoading(false)
     }
   }, [jobId])
 
@@ -102,6 +112,7 @@ export default function OwnerJobDetailPage() {
     if (mounted) {
       fetchJobData()
     }
+    return ()=>{jobGeneration.current++}
   }, [mounted, fetchJobData])
 
   const handleUpdateJob = async (formData: any) => {
@@ -138,7 +149,7 @@ export default function OwnerJobDetailPage() {
     }
   }
 
-  if (!mounted || (loading && !job)) {
+  if (!mounted || (loading && (!job || String(job.id)!==jobId)) || (job && String(job.id)!==jobId)) {
     return (
       <OwnerLayout>
         <div className="space-y-6 p-2 sm:p-6">
@@ -163,6 +174,11 @@ export default function OwnerJobDetailPage() {
 
   const status = String(job?.status || "open").toLowerCase()
   const priority = String(job?.priority || "normal").toLowerCase()
+  const budget=job?.budget ?? job?.estimated_cost
+  const spent=job?.spent_hours
+  const estimated=job?.estimated_hours
+  const editableInvoice=["draft","disputed"].includes(String(job?.invoice_status||"").toLowerCase())
+  const invoiceClosed=!editableInvoice && (!!job?.invoice_id || status==="billed_and_closed")
 
   return (
     <OwnerLayout>
@@ -211,7 +227,7 @@ export default function OwnerJobDetailPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={fetchJobData}
+              onClick={()=>{setMaterialRevision(v=>v+1);refreshCosts();void fetchJobData()}}
               className="h-9 px-3 text-xs font-bold rounded-xl gap-1.5"
             >
               <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /> Refresh
@@ -237,12 +253,12 @@ export default function OwnerJobDetailPage() {
 
             <Button
               size="sm"
-              onClick={() => router.push(`/owner/jobs/${jobId}/invoice-editor`)}
-              disabled={!['completed', 'billed_and_closed'].includes(String(job?.status || '').toLowerCase())}
-              title={!['completed', 'billed_and_closed'].includes(String(job?.status || '').toLowerCase()) ? 'Complete the job before issuing an invoice' : 'Review, edit, and issue this job invoice'}
+              onClick={() => router.push(invoiceClosed ? `/owner/finance/invoices?tab=invoices${job?.invoice_id ? "&invoice="+encodeURIComponent(job.invoice_id) : ""}` : `/owner/jobs/${jobId}/invoice-editor`)}
+              disabled={!invoiceClosed && !["completed","billed_and_closed"].includes(status)}
+              title={invoiceClosed ? "View existing invoice records" : "Review and issue this job invoice after completion"}
               className="h-9 px-3 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5"
             >
-              <FileText className="h-3.5 w-3.5" /> Issue Invoice
+              <FileText className="h-3.5 w-3.5" /> {invoiceClosed ? "View Invoice" : "Issue Invoice"}
             </Button>
 
             <Button
@@ -263,7 +279,7 @@ export default function OwnerJobDetailPage() {
             <span className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1">
               <User className="h-3.5 w-3.5 text-primary" /> Client Name
             </span>
-            <p className="text-sm font-extrabold text-foreground">{job?.client || job?.customer_name || "Enterprise Client"}</p>
+            <p className="text-sm font-extrabold text-foreground">{job?.client || job?.customer_name || "Client not recorded"}</p>
             {job?.location && <p className="text-[11px] text-muted-foreground truncate">{job.location}</p>}
           </Card>
 
@@ -271,7 +287,7 @@ export default function OwnerJobDetailPage() {
             <span className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1">
               <DollarSign className="h-3.5 w-3.5 text-emerald-500" /> Job Budget
             </span>
-            <p className="text-lg font-black font-mono text-foreground">₹{Number(job?.budget || job?.estimated_cost || 0).toLocaleString("en-IN")}</p>
+            <p className="text-lg font-black font-mono text-foreground">{budget==null || budget==="" ? "Not recorded" : "₹"+Number(budget).toLocaleString("en-IN")}</p>
             <p className="text-[11px] text-muted-foreground">Estimated contract value</p>
           </Card>
 
@@ -279,8 +295,8 @@ export default function OwnerJobDetailPage() {
             <span className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1">
               <Clock className="h-3.5 w-3.5 text-blue-500" /> Logged Hours
             </span>
-            <p className="text-lg font-black font-mono text-foreground">{job?.spent_hours || 0} / {job?.estimated_hours || 8} hrs</p>
-            <Progress value={Math.min(100, ((job?.spent_hours || 0) / (job?.estimated_hours || 8)) * 100)} className="h-1.5 mt-1" />
+            <p className="text-lg font-black font-mono text-foreground">{spent ?? "Not logged"} / {estimated ?? "Not estimated"} hrs</p>
+            {spent!=null&&Number(estimated)>0&&<Progress value={Math.min(100,(Number(spent)/Number(estimated))*100)} className="h-1.5 mt-1" />}
           </Card>
 
           <Card className="border-border/70 shadow-xs p-4 space-y-1">
@@ -298,8 +314,8 @@ export default function OwnerJobDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column: Scope & Verified Proofs */}
           <div className="lg:col-span-8 space-y-6">
-            <JobMaterialPanel key={jobId} jobId={jobId} />
-            <JobActualCostPanel key={"cost-"+jobId} jobId={jobId} />
+            <JobMaterialPanel key={jobId} jobId={jobId} onRecordsChanged={refreshCosts} refreshVersion={materialRevision} />
+            <JobActualCostPanel key={"cost-"+jobId} jobId={jobId} refreshVersion={costRevision} />
             {/* Scope / Description */}
             {job?.description && (
               <Card className="border-border/70 shadow-xs">
@@ -319,7 +335,7 @@ export default function OwnerJobDetailPage() {
               {closeout && <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 text-xs border-b bg-muted/30">
                 <div><p className="font-semibold">Field completion</p><p>{closeout.jobStatus === 'completed' ? 'Recorded · V'+closeout.completionVersion : closeout.jobStatus.replaceAll('_',' ')}</p></div>
                 <div><p className="font-semibold">Customer acknowledgment</p><p>{closeout.currentSignoffRecorded ? 'Recorded for current completion' : closeout.legacySignoffPresent ? 'Historical signature only' : 'Not recorded'}</p></div>
-                <div><p className="font-semibold">Invoice</p><p>{job?.invoice_status ? String(job.invoice_status).replaceAll('_',' ') : 'Not issued'}</p></div>
+                <div><p className="font-semibold">Invoice</p><p>{job?.invoice_status ? String(job.invoice_status).replaceAll('_',' ') : status==='billed_and_closed' ? 'Billed; invoice status unavailable' : 'No invoice status recorded'}</p></div>
               </div>}
               <CardHeader className="pb-3 border-b border-border/50 flex flex-row items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -426,7 +442,7 @@ export default function OwnerJobDetailPage() {
                                 <Signature className="h-4 w-4" /> Customer acknowledgment signature
                               </span>
                               <Badge className="bg-emerald-600 text-white text-[9px]">
-                                VERIFIED
+                                RECORDED
                               </Badge>
                             </div>
                             <img
@@ -467,10 +483,7 @@ export default function OwnerJobDetailPage() {
                   <span className="text-muted-foreground">Accepted At:</span>
                   <span className="font-bold">{job?.accepted_at ? new Date(job.accepted_at).toLocaleString() : "Not accepted"}</span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Materials Cost:</span>
-                  <span className="font-bold font-mono">₹{Number(job?.materials_cost || 0).toLocaleString("en-IN")}</span>
-                </div>
+                <p className="text-muted-foreground">See Actual job costing for recorded material expenses.</p>
               </CardContent>
             </Card>
           </div>

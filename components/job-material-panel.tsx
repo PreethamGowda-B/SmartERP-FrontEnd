@@ -21,7 +21,7 @@ type Data = {
 type Pending = { path: string; body: Record<string, string|null>; label: string }
 const money = (value: string|number) => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(value))
 
-export function JobMaterialPanel({jobId}: {jobId: string}) {
+export function JobMaterialPanel({jobId,onRecordsChanged,refreshVersion=0}: {jobId: string; onRecordsChanged?:()=>void; refreshVersion?:number}) {
   const [data,setData]=useState<Data|null>(null)
   const [search,setSearch]=useState("")
   const [item,setItem]=useState("")
@@ -49,7 +49,7 @@ export function JobMaterialPanel({jobId}: {jobId: string}) {
       if(seq===generation.current){setData(null);setError(e?.message||"Material records are unavailable.")}
     } finally {if(seq===generation.current)setLoading(false)}
   },[base])
-  useEffect(()=>{const timer=setTimeout(()=>{void refresh(search)},250);return()=>{clearTimeout(timer);generation.current++}},[search,refresh])
+  useEffect(()=>{const timer=setTimeout(()=>{void refresh(search)},250);return()=>{clearTimeout(timer);generation.current++}},[search,refresh,refreshVersion])
   const execute=async(action:Pending)=>{
     if(inFlight.current)return
     inFlight.current=true;setBusy(true);setPending(action);setError("");setNotice("")
@@ -57,8 +57,11 @@ export function JobMaterialPanel({jobId}: {jobId: string}) {
       await apiClient(action.path,{method:"POST",body:JSON.stringify(action.body)})
       setPending(null);setSelected(null);setQuantity("");setItem("");setConsumed("");setCost("");setReference("")
       setNotice(action.label+" recorded.")
+      onRecordsChanged?.()
       await refresh(search)
     }catch(e:any){
+      // A network error may follow a committed write; refresh dependent costing too.
+      onRecordsChanged?.()
       setError((e?.message||"Operation could not be confirmed.")+" Refresh to check the record, or retry the same request.")
     }finally{inFlight.current=false;setBusy(false)}
   }
@@ -70,7 +73,7 @@ export function JobMaterialPanel({jobId}: {jobId: string}) {
       <div className="flex items-start justify-between gap-3">
         <div><CardTitle className="text-sm font-bold flex items-center gap-2"><Package className="h-4 w-4 text-primary"/> Job materials &amp; cost control</CardTitle>
         <CardDescription className="mt-1 text-xs">Set stock aside for this job, then record only the quantity physically consumed. Unused stock becomes available again.</CardDescription></div>
-        <Button variant="outline" size="icon" aria-label="Refresh material records" disabled={loading||busy} onClick={()=>void refresh(search)}><RefreshCw className={"h-4 w-4 "+(loading?"animate-spin":"")}/></Button>
+        <Button variant="outline" size="icon" aria-label="Refresh material records" disabled={loading||busy} onClick={()=>{onRecordsChanged?.();void refresh(search)}}><RefreshCw className={"h-4 w-4 "+(loading?"animate-spin":"")}/></Button>
       </div>
     </CardHeader>
     <CardContent className="space-y-4">
@@ -79,7 +82,7 @@ export function JobMaterialPanel({jobId}: {jobId: string}) {
       {pending&&<div className="flex flex-wrap items-center gap-2 border rounded-lg p-3 text-xs">
         <span className="flex-1">A previous request has not been confirmed. Retry with the same details to avoid duplication.</span>
         <Button size="sm" disabled={busy} onClick={()=>void execute(pending)}>Retry same request</Button>
-        <Button size="sm" variant="outline" disabled={busy||loading} onClick={()=>{setPending(null);setSelected(null);setItem("");setQuantity("");setError("");void refresh(search)}}>Dismiss &amp; refresh</Button>
+        <Button size="sm" variant="outline" disabled={busy||loading} onClick={()=>{setPending(null);setSelected(null);setItem("");setQuantity("");setError("");onRecordsChanged?.();void refresh(search)}}>Dismiss &amp; refresh</Button>
       </div>}
       {!data&&!error&&<p className="text-xs text-muted-foreground">Loading recorded materials...</p>}
       {data&&<>

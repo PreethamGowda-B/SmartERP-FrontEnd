@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
 import { Bell, ShieldCheck, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -17,13 +17,21 @@ export function NotificationPermissionPrompt() {
   const pathname = usePathname()
   const [mounted, setMounted] = useState(false)
   const [showPrompt, setShowPrompt] = useState(false)
+  const dismissed=useRef(false)
+  const dismiss=()=>{
+    dismissed.current=true
+    try {sessionStorage.setItem("smarterp:notification-prompt-dismissed","1")} catch {}
+    setShowPrompt(false)
+  }
 
   useEffect(() => {
     setMounted(true)
-    if (pathname?.startsWith("/customer")) {
+    if (!/^(\/owner|\/employee|\/hr|\/admin|\/super-admin)(\/|$)/.test(pathname || "")) {
       setShowPrompt(false)
       return
     }
+    if(dismissed.current)return
+    try {if(sessionStorage.getItem("smarterp:notification-prompt-dismissed")==="1")return} catch {}
     // Check if browser supports notifications
     if (typeof window === "undefined" || !("Notification" in window)) return
 
@@ -39,7 +47,7 @@ export function NotificationPermissionPrompt() {
 
   const handleEnable = async () => {
     const permission = await Notification.requestPermission()
-    setShowPrompt(false)
+    dismiss()
     if (permission === "granted") {
       // The NotificationProvider will pick this up on next render/effect
       window.location.reload() 
@@ -49,7 +57,7 @@ export function NotificationPermissionPrompt() {
   if (!mounted || !showPrompt) return null
 
   return (
-    <Dialog open={showPrompt} onOpenChange={setShowPrompt}>
+    <Dialog open={showPrompt} onOpenChange={open=>{if(!open)dismiss();else setShowPrompt(true)}}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit mb-4">
@@ -84,7 +92,7 @@ export function NotificationPermissionPrompt() {
         </div>
 
         <DialogFooter className="sm:justify-center gap-2">
-          <Button variant="outline" onClick={() => setShowPrompt(false)}>
+          <Button variant="outline" onClick={dismiss}>
             Maybe Later
           </Button>
           <Button onClick={handleEnable}>
