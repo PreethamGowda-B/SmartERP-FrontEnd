@@ -341,7 +341,7 @@ export function InvoiceViewModal({
                 )}
                 {invoice.is_inter_state ? (
                   <div className="flex justify-between py-1 text-muted-foreground">
-                    <span>IGST ({invoice.gst_rate || 18}%):</span>
+                    <span>IGST ({invoice.gst_rate ?? 18}%):</span>
                     <span className="font-semibold text-foreground">
                       ₹{Number(invoice.igst || invoice.total_tax || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                     </span>
@@ -349,13 +349,13 @@ export function InvoiceViewModal({
                 ) : (
                   <>
                     <div className="flex justify-between py-1 text-muted-foreground">
-                      <span>CGST ({(invoice.gst_rate || 18) / 2}%):</span>
+                      <span>CGST ({(invoice.gst_rate ?? 18) / 2}%):</span>
                       <span className="font-semibold text-foreground">
                         ₹{Number(invoice.cgst || (invoice.total_tax / 2) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="flex justify-between py-1 text-muted-foreground">
-                      <span>SGST ({(invoice.gst_rate || 18) / 2}%):</span>
+                      <span>SGST ({(invoice.gst_rate ?? 18) / 2}%):</span>
                       <span className="font-semibold text-foreground">
                         ₹{Number(invoice.sgst || (invoice.total_tax / 2) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </span>

@@ -262,7 +262,7 @@ export function DirectInvoiceModal({
         })),
         transport_charges: Number(transportCharges || 0),
         discount_amount: Number(discountAmount || 0),
-        gst_rate: Number(gstRate || 18),
+        gst_rate: Number(gstRate ?? 18),
         is_inter_state: Boolean(isInterState),
         payment_status: paymentStatus,
         payment_method: paymentStatus === "paid" ? paymentMethod : null,

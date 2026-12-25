@@ -142,7 +142,7 @@ export function printInvoiceDocument(data: InvoicePrintData) {
     })
     .join("")
 
-  const taxRate = Number(invoice.gst_rate || 18)
+  const taxRate = Number(invoice.gst_rate ?? 18)
   const taxRows = invoice.is_inter_state
     ? `<tr><td class="tl lbl">Integrated GST (IGST ${taxRate}%)</td><td class="tr val">₹${fmtAmt(invoice.igst || invoice.total_tax)}</td></tr>`
     : `<tr><td class="tl lbl">Central GST (CGST ${taxRate / 2}%)</td><td class="tr val">₹${fmtAmt(invoice.cgst || Number(invoice.total_tax || 0) / 2)}</td></tr>
