@@ -4,7 +4,10 @@
 > **System Name:** SmartERP (Commercial Branding: **Prozync**)  
 > **Target Audience:** Principal Architects, Lead Engineers, DevSecOps Engineers, Technical Reviewers  
 > **Classification:** Technical Reference Document  
-> **Status:** Verified Active Implementation (Branch: `launch-hardening`)  
+> **Status:** Historical architecture snapshot from `launch-hardening`; not a current deployment or assurance statement.  
+
+> [!NOTE]
+> This document preserves historical design and implementation context. For the current frontend architecture, dependency versions, local configuration and verification steps, consult the [frontend README](../README.md), [package manifest](../package.json), and [companion backend repository](https://github.com/PreethamGowda-B/SmartERP-BackendEnd). Re-check historical feature, security, performance and deployment claims against current source and test evidence before relying on them.
 
 ---
 
@@ -201,7 +204,7 @@ The frontend implements **147 distinct page routes** (compiling into 130 static 
 # Part III — Backend Architecture
 
 ## 3.1 Framework & Runtime Design
-SmartERP Backend is powered by **Node.js 22 LTS** and **Express.js 4.18.2**. The server initialization in [`server.js`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-BackendEnd/server.js) implements:
+SmartERP Backend is powered by **Node.js 22 LTS** and **Express.js 4.18.2**. The server initialization in [`server.js`](https://github.com/PreethamGowda-B/SmartERP-BackendEnd/blob/main/server.js) implements:
 - **Graceful Shutdown & Signal Trapping:** Handles `SIGTERM` and `SIGINT` by stopping incoming HTTP connections, allowing in-flight requests 10 seconds to finish, and releasing database pools cleanly.
 - **Cluster Multi-Core Utilization:** Supports process clustering across available CPU cores with master-worker IPC.
 - **Security Middleware Chain:**
@@ -358,7 +361,7 @@ stateDiagram-v2
   $$\text{Net Salary} = \text{Base Salary} + \text{Allowances} + \text{Increments} - \text{Deductions} - \text{Unpaid Leaves} \times \left(\frac{\text{Base}}{30}\right)$$
 
 ## 5.4 AI Copilot, Document RAG & Persistent Chat
-- **Document Chunking:** Plain-text documents and Markdown files are partitioned into bounded chunks (max 140 chars overlap) via [`services/aiDocumentPipeline.js`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-BackendEnd/services/aiDocumentPipeline.js).
+- **Document Chunking:** Plain-text documents and Markdown files are partitioned into bounded chunks (max 140 chars overlap) via [`services/aiDocumentPipeline.js`](https://github.com/PreethamGowda-B/SmartERP-BackendEnd/blob/main/services/aiDocumentPipeline.js).
 - **Search Vector Indexing:** Database generates stored `tsvector` using the `'simple'` text search configuration with GIN index acceleration.
 - **Untrusted Prompt Protection:** Retrieved document chunks are wrapped in strict boundary delimiters instructing the LLM to treat them purely as untrusted data reference, preventing prompt injection attacks from malicious uploaded files.
 
@@ -457,7 +460,7 @@ The backend maintains **48 forward numbered migrations** (including 016b, 021b, 
 ## 7.1 Security Policy & Boundary Defenses
 - **TLS & Transport:** Enforced HTTPS with modern cipher suites and HSTS (`max-age=31536000; includeSubDomains; preload`).
 - **CORS Protection:** Origin verification checks `Origin` header against explicit allowlist (`FRONTEND_URL`, `ADMIN_PORTAL_URL`). Wildcards are forbidden on authenticated endpoints.
-- **Content Security Policy (CSP):** Configured in [`next.config.mjs`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-Frontend/next.config.mjs) restricting frame ancestors, object sources, and script origins.
+- **Content Security Policy (CSP):** Configured in [`next.config.mjs`](../next.config.mjs) restricting frame ancestors, object sources, and script origins.
 
 ## 7.2 Database Privilege Partitioning (Least Privilege)
 The production application connects as `smarterp_app`, a dedicated non-superuser role:
@@ -587,7 +590,7 @@ Every test in SmartERP is executed via Node.js native test runner (`node --test`
 # Part XII — Technical Debt and Evolution Roadmap
 
 ## 12.1 Verified Limitations
-1. **Vector Chunk Retention Procedure:** Migration 046 (authored and present in source) establishes `smarterp_ai_maintenance.purge_expired_documents(p_batch_size)` so that a dedicated non-login maintenance role cleans up expired parent documents and cascaded vector chunks without expanding `smarterp_app` privileges. Deploying this procedure to staging/production follows verified execution of [`docs/security/AI_RLS_ISOLATED_POSTGRES_TEST_PLAN.md`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-BackendEnd/docs/security/AI_RLS_ISOLATED_POSTGRES_TEST_PLAN.md).
+1. **Vector Chunk Retention Procedure:** Migration 046 (authored and present in source) establishes `smarterp_ai_maintenance.purge_expired_documents(p_batch_size)` so that a dedicated non-login maintenance role cleans up expired parent documents and cascaded vector chunks without expanding `smarterp_app` privileges. Deploying this procedure to staging/production follows verified execution of [`docs/security/AI_RLS_ISOLATED_POSTGRES_TEST_PLAN.md`](https://github.com/PreethamGowda-B/SmartERP-BackendEnd/blob/main/docs/security/AI_RLS_ISOLATED_POSTGRES_TEST_PLAN.md).
 2. **Expired Document Family Allocation Cap:** When re-uploading into a family where all versions expired, the application probes sequentially up to 100 times (`MAX_DOCUMENT_VERSION_ALLOCATION_ATTEMPTS = 100`). Deploying `public.ai_allocate_next_document_version` will replace this with an instantaneous $O(1)$ query.
 3. **Multi-Currency Invoicing:** The current invoice engine is optimized for Indian GST (`INR`). Expanding to international multi-currency requires foreign exchange rate lookup tables.
 
@@ -601,13 +604,13 @@ Every test in SmartERP is executed via Node.js native test runner (`node --test`
 # Part XIII — Complete Technical Reference Index
 
 ### Key Repository File Paths
-- **Frontend Entry:** [`SmartERP-Frontend/app/layout.tsx`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-Frontend/app/layout.tsx)
-- **Frontend API Client:** [`SmartERP-Frontend/lib/apiClient.ts`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-Frontend/lib/apiClient.ts)
-- **Frontend Invoice Modal:** [`SmartERP-Frontend/components/direct-invoice-modal.tsx`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-Frontend/components/direct-invoice-modal.tsx)
-- **Backend Entry:** [`SmartERP-BackendEnd/server.js`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-BackendEnd/server.js)
-- **Backend DB Wrapper:** [`SmartERP-BackendEnd/db.js`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-BackendEnd/db.js)
-- **Backend Core Schema:** [`SmartERP-BackendEnd/schema.sql`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-BackendEnd/schema.sql)
-- **Isolated RLS Test Plan:** [`SmartERP-BackendEnd/docs/security/AI_RLS_ISOLATED_POSTGRES_TEST_PLAN.md`](file:///c:/Users/ADMIN/Desktop/SMARTERP/SmartERP-BackendEnd/docs/security/AI_RLS_ISOLATED_POSTGRES_TEST_PLAN.md)
+- **Frontend Entry:** [`SmartERP-Frontend/app/layout.tsx`](../app/layout.tsx)
+- **Frontend API Client:** [`SmartERP-Frontend/lib/apiClient.ts`](../lib/apiClient.ts)
+- **Frontend Invoice Modal:** [`SmartERP-Frontend/components/direct-invoice-modal.tsx`](../components/direct-invoice-modal.tsx)
+- **Backend Entry:** [`SmartERP-BackendEnd/server.js`](https://github.com/PreethamGowda-B/SmartERP-BackendEnd/blob/main/server.js)
+- **Backend DB Wrapper:** [`SmartERP-BackendEnd/db.js`](https://github.com/PreethamGowda-B/SmartERP-BackendEnd/blob/main/db.js)
+- **Backend Core Schema:** [`SmartERP-BackendEnd/schema.sql`](https://github.com/PreethamGowda-B/SmartERP-BackendEnd/blob/main/schema.sql)
+- **Isolated RLS Test Plan:** [`SmartERP-BackendEnd/docs/security/AI_RLS_ISOLATED_POSTGRES_TEST_PLAN.md`](https://github.com/PreethamGowda-B/SmartERP-BackendEnd/blob/main/docs/security/AI_RLS_ISOLATED_POSTGRES_TEST_PLAN.md)
 
 ---
 

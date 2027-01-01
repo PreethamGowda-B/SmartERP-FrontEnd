@@ -1,6 +1,9 @@
 # 📘 SmartERP Frontend Architecture & Developer Guide
 
-Welcome to the **SmartERP** developer guide. This document provides technical instructions for extending the codebase, building new enterprise tables, registering command palette actions, and maintaining 100% type safety and performance standards.
+This guide preserves the frontend's earlier design patterns for enterprise tables, command registration and shared components.
+
+> [!NOTE]
+> Historical design notes: framework versions, examples and architecture descriptions below may predate current dependencies. See the [project README](../README.md) and [package manifest](../package.json) for current setup and verify examples against the current source.
 
 ---
 
